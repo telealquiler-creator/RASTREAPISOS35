@@ -11,6 +11,7 @@
   --color-rp-blue: #1c7ed6;
   --color-rp-canvas: #f4f6f9;
   --color-rp-border: #dce3ec;
+  --font-editorial: "Playfair Display", Georgia, Cambria, serif;
 }
 
 @layer base {
@@ -28,6 +29,10 @@
   .font-display {
     font-family: var(--font-display);
   }
+}
+
+.font-editorial-serif {
+  font-family: var(--font-editorial);
 }
 
 .tabular-nums {

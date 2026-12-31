@@ -468,6 +468,20 @@ export function buildAccountHubGroups(ctx: AccountSectionContext): AccountSectio
           },
         ]
       : []),
+    ...(ctx.isRealEstateRole || ctx.isAdmin
+      ? [
+          {
+            view: 'microsite-panel' as AppView,
+            label: 'Microsite y plantilla de agencia',
+            description:
+              'Configura INVERSIMEDIA o clona la plantilla para otras agencias: pisos, clientes, compradores, blog, páginas, colores y chat con horario.',
+            group: 'rol' as AccountSectionGroupId,
+            icon: 'store' as AccountIconKey,
+            iconClass: 'bg-[#111317] text-[#D4AD51]',
+            requiresAuth: true,
+          },
+        ]
+      : []),
     ...(ctx.isOwnerRole ||
     ctx.isRealEstateRole ||
     ctx.isCaptadorRole

@@ -127,6 +127,7 @@ const VIEW_TITLES: Record<AppView, string> = {
   barrios: 'Encuentra el mejor barrio · Comparativa de zonas y precios',
   agencia: 'Vender o alquilar con una agencia verificada',
   planes: 'Planes por perfil · Comprador, vendedor y profesional',
+  'microsite-panel': 'Panel y plantilla de microsite de agencia',
 };
 
 const ROLE_SWITCH_OPTIONS: {

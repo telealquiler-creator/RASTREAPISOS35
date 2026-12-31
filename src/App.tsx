@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Bell, ChevronDown, ChevronUp, LayoutList, Link2, List, Map as MapIcon, Navigation, RefreshCw, SlidersHorizontal, X } from 'lucide-react';
 import {
   APP_VERSION,
@@ -180,6 +180,21 @@ import { BuyerDemandsView } from './components/BuyerDemandsView';
 import { PublishFreeFlowView } from './components/PublishFreeFlowView';
 import { NeighborhoodExplorerView } from './components/NeighborhoodExplorerView';
 import { AgencyDelegateView } from './components/AgencyDelegateView';
+import { AgencyMicrositeView } from './components/AgencyMicrositeView';
+import { AgencyMicrositePanel } from './components/AgencyMicrositePanel';
+import { RecommendedAgencyBanner } from './components/RecommendedAgencyBanner';
+import {
+  type AgencyMicrositeConfig,
+  buildMicrositePath,
+  deleteAgencyMicrosite,
+  dismissRecommendedBanner,
+  findAgencyBySlug,
+  getRecommendedAgency,
+  isRecommendedBannerDismissed,
+  loadAllAgencyMicrosites,
+  parseMicrositeSlugFromPath,
+  upsertAgencyMicrosite,
+} from './lib/agencyMicrosite';
 import { PlansByProfileView } from './components/PlansByProfileView';
 import {
   RoutePlannerModal,
@@ -546,6 +561,79 @@ export default function App() {
     }
     return 'inicio';
   });
+  const [agencyMicrosites, setAgencyMicrosites] = useState<AgencyMicrositeConfig[]>(() =>
+    loadAllAgencyMicrosites()
+  );
+  const [activeMicrositeRoute, setActiveMicrositeRoute] = useState<{
+    slug: string;
+    pageSlug: string | null;
+  } | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return parseMicrositeSlugFromPath(window.location.pathname, window.location.search);
+  });
+  const [recommendedBannerDismissed, setRecommendedBannerDismissed] = useState<boolean>(() =>
+    isRecommendedBannerDismissed()
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handlePopState = () => {
+      setActiveMicrositeRoute(
+        parseMicrositeSlugFromPath(window.location.pathname, window.location.search)
+      );
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const openAgencyMicrosite = useCallback((slug: string, pageSlug: string | null = null) => {
+    const safeSlug = slug.toLowerCase().trim();
+    const safePage = pageSlug ? pageSlug.toLowerCase().trim() : null;
+    setActiveMicrositeRoute({ slug: safeSlug, pageSlug: safePage });
+    if (typeof window !== 'undefined') {
+      const targetPath = buildMicrositePath(safeSlug, safePage);
+      window.history.pushState({ microsite: safeSlug, pageSlug: safePage }, '', targetPath);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
+
+  const closeAgencyMicrosite = useCallback(() => {
+    setActiveMicrositeRoute(null);
+    if (typeof window !== 'undefined') {
+      window.history.pushState({}, '', '/');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
+
+  const handleUpdateAgencyMicrosite = useCallback((updated: AgencyMicrositeConfig) => {
+    setAgencyMicrosites((prev) => upsertAgencyMicrosite(prev, updated));
+  }, []);
+
+  const handleCreateAgencyMicrosite = useCallback((created: AgencyMicrositeConfig) => {
+    setAgencyMicrosites((prev) => upsertAgencyMicrosite(prev, created));
+  }, []);
+
+  const handleDeleteAgencyMicrosite = useCallback((id: string) => {
+    setAgencyMicrosites((prev) => deleteAgencyMicrosite(prev, id));
+  }, []);
+
+  const handleDismissRecommendedBanner = useCallback(() => {
+    dismissRecommendedBanner();
+    setRecommendedBannerDismissed(true);
+  }, []);
+
+  const recommendedAgency = useMemo(
+    () => getRecommendedAgency(agencyMicrosites),
+    [agencyMicrosites]
+  );
+
+  const activeMicrosite = useMemo(
+    () =>
+      activeMicrositeRoute
+        ? findAgencyBySlug(agencyMicrosites, activeMicrositeRoute.slug)
+        : null,
+    [agencyMicrosites, activeMicrositeRoute]
+  );
 
   // Portal commercial & discovery states
   const [includeProfessionals, setIncludeProfessionals] = useState<boolean>(false);
@@ -6203,6 +6291,27 @@ export default function App() {
     );
   }
 
+  const canManageMicrosite = Boolean(
+    effectiveIsAdmin || accountData?.profile.role === 'inmobiliaria'
+  );
+
+  if (activeMicrosite) {
+    return (
+      <AgencyMicrositeView
+        agency={activeMicrosite}
+        initialPageSlug={activeMicrositeRoute?.pageSlug || null}
+        canManageMicrosite={canManageMicrosite}
+        onUpdateAgency={handleUpdateAgencyMicrosite}
+        onNavigatePage={(pageSlug) => openAgencyMicrosite(activeMicrosite.slug, pageSlug)}
+        onBackToRastreaPisos={closeAgencyMicrosite}
+        onOpenPanel={() => {
+          closeAgencyMicrosite();
+          setCurrentView('microsite-panel');
+        }}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#eceff4] text-[#0f2342]">
       <Header
@@ -7060,7 +7169,39 @@ export default function App() {
               setCurrentView('inicio');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
+            onOpenRecommendedAgency={(slug) => openAgencyMicrosite(slug)}
           />
+        ) : currentView === 'microsite-panel' ? (
+          canManageMicrosite ? (
+            <AgencyMicrositePanel
+              agencies={agencyMicrosites}
+              isAdmin={effectiveIsAdmin}
+              onUpdateAgency={handleUpdateAgencyMicrosite}
+              onCreateAgency={handleCreateAgencyMicrosite}
+              onDeleteAgency={handleDeleteAgencyMicrosite}
+              onOpenMicrosite={(slug, pageSlug) => openAgencyMicrosite(slug, pageSlug)}
+              onBack={() => {
+                setCurrentView('mi-cuenta');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
+          ) : (
+            <div className="mx-auto max-w-xl rounded-2xl border border-[#dce3ec] bg-white p-8 text-center">
+              <h2 className="font-display text-xl font-extrabold text-[#0f2342]">
+                Acceso restringido
+              </h2>
+              <p className="mt-2 text-sm text-[#4f6278]">
+                El panel de configuración del microsite solo está disponible para usuarios con rol Inmobiliaria o Admin.
+              </p>
+              <button
+                type="button"
+                onClick={() => setCurrentView('inicio')}
+                className="mt-4 h-10 rounded-xl bg-[#0f2342] px-5 text-xs font-extrabold text-white"
+              >
+                Volver a inicio
+              </button>
+            </div>
+          )
         ) : currentView === 'planes' ? (
           <PlansByProfileView
             onBackHome={() => {
@@ -7128,6 +7269,10 @@ export default function App() {
                 allListings={unifiedCatalogListings}
                 isFavorite={Boolean(accountData?.favorites.includes(activeSheetListing.id))}
                 isContactUnlocked={!isListingLocked(activeSheetListing.id)}
+                canOpenOriginalAd={
+                  canViewPremiumFeatures ||
+                  unlockedListingIds.includes(activeSheetListing.id)
+                }
                 userDisplayName={accountData?.profile.displayName || user?.displayName || ''}
                 userEmail={user?.email || accountData?.profile.email || ''}
                 userKey={tourUserId}
@@ -7150,8 +7295,9 @@ export default function App() {
                 }}
                 onSaveNote={(id, text) => handleSaveNote(id, text)}
                 onOpenUnlockOrStore={(target) => {
+                  if (!ensureSignedIn()) return;
                   setUpgradeTargetListing(target);
-                  setUpgradeReason('whatsapp');
+                  setUpgradeReason('photos');
                   setUpgradeModalOpen(true);
                 }}
                 onRecordChat={(target, message, channel) =>
@@ -8078,27 +8224,42 @@ export default function App() {
                 </div>
               ) : catalogDisplayMode === 'list3' ? (
                 <div className="space-y-3" data-testid="catalog-list3-container">
-                  {visibleListings.slice(0, visibleCount).map((listing) => (
-                    <ListingList3Card
-                      key={listing.id}
-                      listing={listing}
-                      isFavorite={lists.favorites.includes(listing.id)}
-                      canViewContact={canViewPremiumFeatures}
-                      onToggleFavorite={handleToggleFavorite}
-                      onOpenListingMap={(targetListing) => setMiniMapListingId(targetListing.id)}
-                      onOpenRoutePlanner={handleOpenRoutePlannerForListing}
-                      onOpenPhotos={handleOpenPhotos}
-                      onOpenContact={handleOpenContact}
-                      onOpenWhatsApp={handleOpenWhatsApp}
-                      onOpenFullSheet={(targetListing) => {
-                        handleOpenListingFullSheet(targetListing);
-                      }}
-                      onOpenMortgage={() => {
-                        setCurrentView('hipoteca');
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      }}
-                      nearbyDistanceKm={nearbyDistanceMap.get(listing.id) ?? null}
-                    />
+                  {visibleListings.slice(0, visibleCount).map((listing, idx) => (
+                    <Fragment key={listing.id}>
+                      <ListingList3Card
+                        listing={listing}
+                        isFavorite={lists.favorites.includes(listing.id)}
+                        canViewContact={canViewPremiumFeatures}
+                        isPortalHidden={
+                          !canViewPremiumFeatures &&
+                          !unlockedListingIds.includes(listing.id)
+                        }
+                        onToggleFavorite={handleToggleFavorite}
+                        onOpenListingMap={(targetListing) => setMiniMapListingId(targetListing.id)}
+                        onOpenRoutePlanner={handleOpenRoutePlannerForListing}
+                        onOpenPhotos={handleOpenPhotos}
+                        onOpenContact={handleOpenContact}
+                        onOpenWhatsApp={handleOpenWhatsApp}
+                        onOpenFullSheet={(targetListing) => {
+                          handleOpenListingFullSheet(targetListing);
+                        }}
+                        onOpenMortgage={() => {
+                          setCurrentView('hipoteca');
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                        nearbyDistanceKm={nearbyDistanceMap.get(listing.id) ?? null}
+                      />
+                      {recommendedAgency &&
+                        !recommendedBannerDismissed &&
+                        visibleListings.length >= 4 &&
+                        idx === Math.min(3, Math.floor(visibleListings.length / 2) - 1) && (
+                          <RecommendedAgencyBanner
+                            agency={recommendedAgency}
+                            onOpenMicrosite={(slug) => openAgencyMicrosite(slug)}
+                            onDismiss={handleDismissRecommendedBanner}
+                          />
+                        )}
+                    </Fragment>
                   ))}
                   <MarketDistrictSummary
                     listings={visibleListings}
@@ -8137,8 +8298,8 @@ export default function App() {
                     </div>
                   )}
                   {visibleListings.slice(0, visibleCount).map((listing, index) => (
+                    <Fragment key={listing.id}>
                     <ListingCard
-                      key={listing.id}
                       listing={listing}
                       layoutVariant={catalogDisplayMode === 'list2' ? 'compact-row' : 'default'}
                       isFavorite={lists.favorites.includes(listing.id)}
@@ -8309,6 +8470,17 @@ export default function App() {
                       }
                       onOpenUploadListingPhotos={(target) => setUploadPhotosListing(target)}
                     />
+                    {recommendedAgency &&
+                      !recommendedBannerDismissed &&
+                      visibleListings.length >= 4 &&
+                      index === Math.min(3, Math.floor(visibleListings.length / 2) - 1) && (
+                        <RecommendedAgencyBanner
+                          agency={recommendedAgency}
+                          onOpenMicrosite={(slug) => openAgencyMicrosite(slug)}
+                          onDismiss={handleDismissRecommendedBanner}
+                        />
+                      )}
+                    </Fragment>
                   ))}
                   {visibleListings.length > visibleCount && (
                     <div className="flex justify-center pt-2">
@@ -8789,6 +8961,15 @@ export default function App() {
         isAlreadyContacted={
           contactListing ? lists.contacted.includes(contactListing.id) : false
         }
+        canOpenOriginalAd={
+          contactListing
+            ? canViewPremiumFeatures || unlockedListingIds.includes(contactListing.id)
+            : false
+        }
+        onLockedOriginalAdClick={(target) => {
+          setContactListing(null);
+          handleOpenPhotos(target);
+        }}
         onClose={() => setContactListing(null)}
         onSaveContact={handleSaveContact}
       />
@@ -8814,6 +8995,15 @@ export default function App() {
             : null
         }
         onClose={() => setDescriptionListing(null)}
+        canOpenOriginalAd={
+          descriptionListing
+            ? canViewPremiumFeatures || unlockedListingIds.includes(descriptionListing.id)
+            : false
+        }
+        onLockedOriginalAdClick={(target) => {
+          setDescriptionListing(null);
+          handleOpenPhotos(target);
+        }}
         onOpenWhatsApp={handleOpenWhatsApp}
         onOpenTelegram={handleOpenTelegram}
       />

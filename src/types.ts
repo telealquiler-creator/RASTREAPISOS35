@@ -53,7 +53,8 @@ export type AppView =
   | 'publicar-gratis'
   | 'barrios'
   | 'agencia'
-  | 'planes';
+  | 'planes'
+  | 'microsite-panel';
 
 export interface PropertyListing {
   id: string;

@@ -1067,6 +1067,28 @@ export function AccountViews({
         }
         opcionesExtras={
           <>
+            {canViewRealEstateTab && onNavigateView && (
+              <div className="flex flex-col gap-3 rounded-xl border border-[#e4d299] bg-[#111317] p-4 text-white sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="text-[11px] font-bold tracking-wide text-[#D4AD51] uppercase">
+                    Solo Inmobiliaria y Admin
+                  </p>
+                  <p className="mt-0.5 text-sm font-extrabold">
+                    Microsite y plantilla de agencia (INVERSIMEDIA)
+                  </p>
+                  <p className="mt-0.5 text-xs text-white/70">
+                    Gestiona pisos, clientes, compradores, blog, nuevas páginas, colores y chat con horario.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onNavigateView('microsite-panel')}
+                  className="h-9 shrink-0 rounded-lg bg-[#D4AD51] px-4 text-xs font-extrabold text-[#111317] hover:opacity-90"
+                >
+                  Abrir panel
+                </button>
+              </div>
+            )}
             {statusSummaryCard}
             {inmobiliariaExtras}
             {billingForm}

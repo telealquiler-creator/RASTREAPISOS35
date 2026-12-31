@@ -31,6 +31,7 @@ interface ListingList3CardProps {
   listing: PropertyListing;
   isFavorite: boolean;
   canViewContact: boolean;
+  isPortalHidden?: boolean;
   onToggleFavorite: (listingId: string) => void;
   onOpenListingMap?: (listing: PropertyListing) => void;
   onOpenRoutePlanner?: (listing: PropertyListing) => void;
@@ -57,6 +58,7 @@ export function ListingList3Card({
   listing,
   isFavorite,
   canViewContact,
+  isPortalHidden = false,
   onToggleFavorite,
   onOpenListingMap,
   onOpenRoutePlanner,
@@ -342,6 +344,20 @@ export function ListingList3Card({
             {(() => {
               const safeUrl = normalizeSafeListingUrl(listing.listingUrl);
               if (!safeUrl) return null;
+              if (isPortalHidden || !canViewContact) {
+                return (
+                  <button
+                    type="button"
+                    data-testid="open-original-ad-btn"
+                    title="Disponible en Premium o desbloqueando este anuncio"
+                    onClick={() => onOpenPhotos(listing)}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#fde68a] bg-[#fffbeb] px-3 text-xs font-bold text-[#92400e] transition-colors hover:bg-[#fef3c7]"
+                  >
+                    <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Ver anuncio original</span>
+                  </button>
+                );
+              }
               return (
                 <a
                   href={safeUrl}

@@ -4,6 +4,7 @@ import {
   Copy,
   ExternalLink,
   Home,
+  Lock,
   MapPin,
   Phone,
   ShieldCheck,
@@ -34,6 +35,8 @@ interface DescriptionModalProps {
   listing: PropertyListing | null;
   verification?: ListingVerificationRecord | null;
   onClose: () => void;
+  canOpenOriginalAd?: boolean;
+  onLockedOriginalAdClick?: (listing: PropertyListing) => void;
   onOpenWhatsApp?: (listing: PropertyListing) => void;
   onOpenTelegram?: (listing: PropertyListing) => void;
 }
@@ -42,6 +45,8 @@ export function DescriptionModal({
   listing,
   verification = null,
   onClose,
+  canOpenOriginalAd = true,
+  onLockedOriginalAdClick,
   onOpenWhatsApp,
   onOpenTelegram,
 }: DescriptionModalProps) {
@@ -388,15 +393,26 @@ export function DescriptionModal({
           {/* Link to owner's original ad */}
           {safeListingUrl && (
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
-              <a
-                href={safeListingUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg bg-[#ff4d36] px-4 py-1.5 text-center text-xs font-bold text-white transition-colors hover:bg-[#e63e28]"
-              >
-                <span>Ver descripción original del propietario en su anuncio</span>
-                <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              </a>
+              {canOpenOriginalAd ? (
+                <a
+                  href={safeListingUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg bg-[#ff4d36] px-4 py-1.5 text-center text-xs font-bold text-white transition-colors hover:bg-[#e63e28]"
+                >
+                  <span>Ver descripción original del propietario en su anuncio</span>
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onLockedOriginalAdClick?.(listing)}
+                  className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-[#fde68a] bg-[#fffbeb] px-4 py-1.5 text-center text-xs font-bold text-[#92400e] transition-colors hover:bg-[#fef3c7]"
+                >
+                  <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Ver anuncio original · Solo Premium</span>
+                </button>
+              )}
             </div>
           )}
 

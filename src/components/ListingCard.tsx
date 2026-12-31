@@ -1343,22 +1343,38 @@ export function ListingCard({
                   <span>Ver nuestra ficha</span>
                 </button>
               )}
-              {safeListingUrl && (
-                <a
-                  href={safeListingUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-testid="open-original-ad-btn"
-                  className={`inline-flex h-7 items-center gap-1 rounded border px-1.5 text-[9.5px] font-bold tracking-tight whitespace-nowrap transition-colors ${
-                    isManagedDark
-                      ? 'border-sky-300/40 bg-sky-500/20 text-sky-100 hover:bg-sky-500/30'
-                      : 'border-[#0073b7]/35 bg-[#eff6ff] text-[#0073b7] hover:bg-[#dbeafe]'
-                  }`}
-                >
-                  <ExternalLink className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
-                  <span>Ver anuncio original</span>
-                </a>
-              )}
+              {safeListingUrl &&
+                (!isPortalHidden ? (
+                  <a
+                    href={safeListingUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="open-original-ad-btn"
+                    className={`inline-flex h-7 items-center gap-1 rounded border px-1.5 text-[9.5px] font-bold tracking-tight whitespace-nowrap transition-colors ${
+                      isManagedDark
+                        ? 'border-sky-300/40 bg-sky-500/20 text-sky-100 hover:bg-sky-500/30'
+                        : 'border-[#0073b7]/35 bg-[#eff6ff] text-[#0073b7] hover:bg-[#dbeafe]'
+                    }`}
+                  >
+                    <ExternalLink className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                    <span>Ver anuncio original</span>
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    data-testid="open-original-ad-btn"
+                    title="Disponible en Premium o desbloqueando este anuncio"
+                    onClick={() => (onOpenPhotos || onOpenContact)(listing)}
+                    className={`inline-flex h-7 items-center gap-1 rounded border px-1.5 text-[9.5px] font-bold tracking-tight whitespace-nowrap transition-colors ${
+                      isManagedDark
+                        ? 'border-amber-300/40 bg-amber-500/20 text-amber-100 hover:bg-amber-500/30'
+                        : 'border-[#fde68a] bg-[#fffbeb] text-[#92400e] hover:bg-[#fef3c7]'
+                    }`}
+                  >
+                    <Lock className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                    <span>Ver anuncio original</span>
+                  </button>
+                ))}
               {onScheduleVisit && (
                 <button
                   type="button"
@@ -2008,21 +2024,13 @@ export function ListingCard({
 
           {/* Street address, publication date & RastreaPisos Reference */}
           <div className={`mt-3 space-y-1 text-center text-[13px] sm:text-left ${subtleTextClass}`}>
-            {(listing.street || onOpenListingMap) && (
+            {(listing.street || onOpenListingMap || onOpenRoutePlanner) && (
               <div
                 data-tour="listing-address"
-                className={
-                  onOpenListingMap
-                    ? 'grid w-full grid-cols-1 items-center gap-2 @[380px]:grid-cols-3 sm:gap-2.5'
-                    : 'flex w-full flex-wrap items-center justify-center gap-x-2 gap-y-1.5 sm:justify-start'
-                }
+                className="flex w-full flex-col gap-2"
               >
-                <div
-                  className={`flex min-w-0 flex-wrap items-center justify-center gap-x-2 gap-y-1 sm:justify-start ${
-                    onOpenListingMap ? '@[380px]:col-span-2' : ''
-                  }`}
-                >
-                  {listing.street && (
+                {listing.street && (
+                  <div className="flex min-w-0 flex-wrap items-center justify-center gap-x-2 gap-y-1 sm:justify-start">
                     <button
                       type="button"
                       onClick={() => onOpenContact(listing)}
@@ -2039,63 +2047,71 @@ export function ListingCard({
                       />
                       <span className="truncate">{formatStreetAddress(listing.street)}</span>
                     </button>
-                  )}
-                  {showStreetNumber && listing.streetNumber && (
-                    <span
-                      className={`inline-flex h-5 shrink-0 items-center rounded-md border px-1.5 text-[10px] font-extrabold tabular-nums ${
-                        isManagedDark
-                          ? 'border-[#34d399]/50 bg-[#0b7a4b]/35 text-[#a7f3d0]'
-                          : 'border-[#86efac] bg-[#ecfdf5] text-[#065f46]'
-                      }`}
-                    >
-                      Portal {listing.streetNumber}
-                    </span>
-                  )}
-                  {!showStreetNumber && listing.streetNumber && (
-                    <button
-                      type="button"
-                      onClick={() => onLockedStreetNumberClick?.(listing)}
-                      title="Número de portal disponible para usuarios Premium"
-                      className={`inline-flex h-5 shrink-0 items-center gap-1 rounded-md border px-1.5 text-[10px] font-bold transition-colors ${
-                        isManagedDark
-                          ? 'border-[#fcd34d]/40 bg-[#92400e]/30 text-[#fde68a] hover:bg-[#92400e]/50'
-                          : 'border-[#fde68a] bg-[#fffbeb] text-[#92400e] hover:bg-[#fef3c7]'
-                      }`}
-                    >
-                      <Lock className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
-                      <span>Ver portal · Premium</span>
-                    </button>
-                  )}
-                </div>
-                {onOpenListingMap && (
-                  <button
-                    type="button"
-                    data-tour="listing-map-btn"
-                    onClick={() => onOpenListingMap(listing)}
-                    className={`inline-flex min-h-7 w-full min-w-0 items-center justify-center gap-1 rounded-md border px-1.5 py-1 text-center text-[10px] font-extrabold leading-tight tracking-tight transition-colors @[460px]:px-2 @[460px]:text-[11px] @[460px]:tracking-normal @[500px]:whitespace-nowrap ${
-                      isManagedDark
-                        ? 'border-white/35 bg-white/10 text-white hover:bg-white/20'
-                        : 'border-[#ffcdc6] bg-[#fff5f3] text-[#c8321e] hover:bg-[#ffe8e4]'
-                    }`}
-                  >
-                    <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
-                    <span className="min-w-0">Ver inmueble en Mapa</span>
-                  </button>
+                    {showStreetNumber && listing.streetNumber && (
+                      <span
+                        className={`inline-flex h-5 shrink-0 items-center rounded-md border px-1.5 text-[10px] font-extrabold tabular-nums ${
+                          isManagedDark
+                            ? 'border-[#34d399]/50 bg-[#0b7a4b]/35 text-[#a7f3d0]'
+                            : 'border-[#86efac] bg-[#ecfdf5] text-[#065f46]'
+                        }`}
+                      >
+                        Portal {listing.streetNumber}
+                      </span>
+                    )}
+                    {!showStreetNumber && listing.streetNumber && (
+                      <button
+                        type="button"
+                        onClick={() => onLockedStreetNumberClick?.(listing)}
+                        title="Número de portal disponible para usuarios Premium"
+                        className={`inline-flex h-5 shrink-0 items-center gap-1 rounded-md border px-1.5 text-[10px] font-bold transition-colors ${
+                          isManagedDark
+                            ? 'border-[#fcd34d]/40 bg-[#92400e]/30 text-[#fde68a] hover:bg-[#92400e]/50'
+                            : 'border-[#fde68a] bg-[#fffbeb] text-[#92400e] hover:bg-[#fef3c7]'
+                        }`}
+                      >
+                        <Lock className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                        <span>Ver portal · Premium</span>
+                      </button>
+                    )}
+                  </div>
                 )}
-                {onOpenRoutePlanner && (
-                  <button
-                    type="button"
-                    data-testid="listing-route-btn"
-                    onClick={() => onOpenRoutePlanner(listing)}
-                    className={`inline-flex min-h-7 w-full min-w-0 items-center justify-center gap-1 rounded-md border px-1.5 py-1 text-center text-[10px] font-extrabold leading-tight tracking-tight transition-colors @[460px]:px-2 @[460px]:text-[11px] @[460px]:tracking-normal @[500px]:whitespace-nowrap ${
-                      isManagedDark
-                        ? 'border-white/35 bg-white/10 text-white hover:bg-white/20'
-                        : 'border-[#cbd5e1] bg-white text-[#0f2342] hover:border-[#0f2342]'
+                {(onOpenListingMap || onOpenRoutePlanner) && (
+                  <div
+                    className={`grid w-full gap-2 ${
+                      onOpenListingMap && onOpenRoutePlanner ? 'grid-cols-2' : 'grid-cols-1'
                     }`}
                   >
-                    <Navigation className="h-3 w-3 shrink-0" aria-hidden="true" />
-                    <span className="min-w-0">¿Cómo llegar?</span>
-                  </button>
+                    {onOpenListingMap && (
+                      <button
+                        type="button"
+                        data-tour="listing-map-btn"
+                        onClick={() => onOpenListingMap(listing)}
+                        className={`inline-flex h-8 w-full min-w-0 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-extrabold whitespace-nowrap transition-colors @[460px]:text-xs ${
+                          isManagedDark
+                            ? 'border-white/35 bg-white/10 text-white hover:bg-white/20'
+                            : 'border-[#ffcdc6] bg-[#fff5f3] text-[#c8321e] hover:bg-[#ffe8e4]'
+                        }`}
+                      >
+                        <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>Ver inmueble en Mapa</span>
+                      </button>
+                    )}
+                    {onOpenRoutePlanner && (
+                      <button
+                        type="button"
+                        data-testid="listing-route-btn"
+                        onClick={() => onOpenRoutePlanner(listing)}
+                        className={`inline-flex h-8 w-full min-w-0 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-extrabold whitespace-nowrap transition-colors @[460px]:text-xs ${
+                          isManagedDark
+                            ? 'border-white/35 bg-white/10 text-white hover:bg-white/20'
+                            : 'border-[#cbd5e1] bg-white text-[#0f2342] hover:border-[#0f2342]'
+                        }`}
+                      >
+                        <Navigation className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>¿Cómo llegar?</span>
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
             )}
@@ -2138,100 +2154,118 @@ export function ListingCard({
               </strong>
             </p>
             {(() => {
-              const topActionCount =
+              const baseActionCount =
                 (onOpenDescription ? 1 : 0) +
+                (safeListingUrl ? 1 : 0) +
                 (onScheduleVisit ? 1 : 0) +
-                1 +
-                (onVerifyListing ? 1 : 0);
+                1; // ¿Cómo es la zona?
               const topActionGridClass =
-                topActionCount === 4
-                  ? 'grid-cols-2 @[520px]:grid-cols-4'
-                  : topActionCount === 3
-                  ? 'grid-cols-2 @[380px]:grid-cols-3'
-                  : topActionCount === 2
-                  ? 'grid-cols-2'
-                  : 'grid-cols-1';
+                baseActionCount === 4
+                  ? 'grid grid-cols-2 @[640px]:flex @[640px]:flex-nowrap'
+                  : baseActionCount === 3
+                  ? 'grid grid-cols-1 @[420px]:grid-cols-3'
+                  : baseActionCount === 2
+                  ? 'grid grid-cols-2'
+                  : 'grid grid-cols-1';
               const sharedBtnBase =
-                'inline-flex h-8.5 w-full min-w-0 items-center justify-center gap-1 rounded-lg border px-2 text-[11px] font-bold whitespace-nowrap transition-colors @[460px]:gap-1.5 @[460px]:px-2.5 @[460px]:text-xs';
+                'inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border px-3 text-[11.5px] font-bold whitespace-nowrap transition-colors @[640px]:w-auto @[640px]:flex-auto @[460px]:text-xs';
 
               return (
                 <div
                   data-tour="listing-secondary-actions"
-                  className={`grid w-full gap-2 pt-2 sm:gap-2.5 ${topActionGridClass}`}
+                  className="flex w-full flex-col gap-2 pt-2"
                 >
-                  {onOpenDescription && (
+                  <div className={`w-full gap-2 ${topActionGridClass}`}>
+                    {onOpenDescription && (
+                      <button
+                        type="button"
+                        data-tour="listing-description-btn"
+                        data-testid="open-our-sheet-btn"
+                        title="Ver nuestra ficha del anuncio"
+                        aria-label="Ver nuestra ficha del anuncio"
+                        onClick={() => onOpenDescription(listing)}
+                        className={`${sharedBtnBase} ${
+                          isManagedDark
+                            ? 'border-white/35 bg-white/15 text-white hover:bg-white/25'
+                            : 'border-[#06143d] bg-[#06143d] text-white hover:bg-[#0f2a6b]'
+                        }`}
+                      >
+                        <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>Ver nuestra ficha</span>
+                      </button>
+                    )}
+                    {safeListingUrl &&
+                      (!isPortalHidden ? (
+                        <a
+                          href={safeListingUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          data-testid="open-original-ad-btn"
+                          className={`${sharedBtnBase} ${
+                            isManagedDark
+                              ? 'border-sky-300/40 bg-sky-500/20 text-sky-100 hover:bg-sky-500/30'
+                              : 'border-[#0073b7]/35 bg-[#eff6ff] text-[#0073b7] hover:bg-[#dbeafe]'
+                          }`}
+                        >
+                          <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>Ver anuncio original</span>
+                        </a>
+                      ) : (
+                        <button
+                          type="button"
+                          data-testid="open-original-ad-btn"
+                          title="Disponible en Premium o desbloqueando este anuncio"
+                          onClick={() => (onOpenPhotos || onOpenContact)(listing)}
+                          className={`${sharedBtnBase} ${
+                            isManagedDark
+                              ? 'border-amber-300/40 bg-amber-500/20 text-amber-100 hover:bg-amber-500/30'
+                              : 'border-[#fde68a] bg-[#fffbeb] text-[#92400e] hover:bg-[#fef3c7]'
+                          }`}
+                        >
+                          <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>Ver anuncio original</span>
+                        </button>
+                      ))}
+                    {onScheduleVisit && (
+                      <button
+                        type="button"
+                        data-tour="listing-schedule-btn"
+                        onClick={() => onScheduleVisit(listing)}
+                        className={`${sharedBtnBase} ${
+                          scheduledVisit && scheduledVisit.status !== 'cancelada'
+                            ? isManagedDark
+                              ? 'border-[#34d399]/60 bg-[#0b7a4b]/35 text-[#a7f3d0] hover:bg-[#0b7a4b]/50'
+                              : 'border-[#0b7a4b]/40 bg-[#ecfdf5] text-[#065f46] hover:bg-[#d1fae5]'
+                            : isManagedDark
+                            ? 'border-white/35 bg-white/10 text-white hover:bg-white/20'
+                            : 'border-[#cfd6df] bg-white text-[#0f2342] hover:border-[#0b7a4b] hover:text-[#0b7a4b]'
+                        }`}
+                      >
+                        <CalendarPlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>
+                          {scheduledVisit && scheduledVisit.status !== 'cancelada'
+                            ? `Visita: ${formatVisitShortDateEs(scheduledVisit.date)} ${scheduledVisit.time}`
+                            : 'Agendar visita'}
+                        </span>
+                      </button>
+                    )}
                     <button
                       type="button"
-                      data-tour="listing-description-btn"
-                      data-testid="open-our-sheet-btn"
-                      onClick={() => onOpenDescription(listing)}
+                      data-tour="listing-zone-btn"
+                      data-testid="listing-history-btn"
+                      onClick={() => setShowPlaceHistoryModal(true)}
                       className={`${sharedBtnBase} ${
                         isManagedDark
-                          ? 'border-white/35 bg-white/15 text-white hover:bg-white/25'
-                          : 'border-[#06143d] bg-[#06143d] text-white hover:bg-[#0f2a6b]'
+                          ? 'border-[#93c5fd]/45 bg-[#1e3a8a]/35 text-[#dbeafe] hover:bg-[#1e3a8a]/55'
+                          : 'border-[#bfdbfe] bg-[#eff6ff] text-[#1e40af] hover:border-[#60a5fa] hover:bg-[#dbeafe]'
                       }`}
                     >
-                      <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span className="truncate">Ver nuestra ficha del anuncio</span>
+                      <Landmark className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>¿Cómo es la zona?</span>
                     </button>
-                  )}
-                  {safeListingUrl && (
-                    <a
-                      href={safeListingUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      data-testid="open-original-ad-btn"
-                      className={`${sharedBtnBase} ${
-                        isManagedDark
-                          ? 'border-sky-300/40 bg-sky-500/20 text-sky-100 hover:bg-sky-500/30'
-                          : 'border-[#0073b7]/35 bg-[#eff6ff] text-[#0073b7] hover:bg-[#dbeafe]'
-                      }`}
-                    >
-                      <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span className="truncate">Ver anuncio original</span>
-                    </a>
-                  )}
-                  {onScheduleVisit && (
-                    <button
-                      type="button"
-                      data-tour="listing-schedule-btn"
-                      onClick={() => onScheduleVisit(listing)}
-                      className={`${sharedBtnBase} ${
-                        scheduledVisit && scheduledVisit.status !== 'cancelada'
-                          ? isManagedDark
-                            ? 'border-[#34d399]/60 bg-[#0b7a4b]/35 text-[#a7f3d0] hover:bg-[#0b7a4b]/50'
-                            : 'border-[#0b7a4b]/40 bg-[#ecfdf5] text-[#065f46] hover:bg-[#d1fae5]'
-                          : isManagedDark
-                          ? 'border-white/35 bg-white/10 text-white hover:bg-white/20'
-                          : 'border-[#cfd6df] bg-white text-[#0f2342] hover:border-[#0b7a4b] hover:text-[#0b7a4b]'
-                      }`}
-                    >
-                      <CalendarPlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span className="truncate">
-                        {scheduledVisit && scheduledVisit.status !== 'cancelada'
-                          ? `Visita: ${formatVisitShortDateEs(scheduledVisit.date)} ${scheduledVisit.time}`
-                          : 'Agendar visita'}
-                      </span>
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    data-tour="listing-zone-btn"
-                    data-testid="listing-history-btn"
-                    onClick={() => setShowPlaceHistoryModal(true)}
-                    className={`${sharedBtnBase} ${
-                      topActionCount === 3 ? 'col-span-2 @[380px]:col-span-1' : ''
-                    } ${
-                      isManagedDark
-                        ? 'border-[#93c5fd]/45 bg-[#1e3a8a]/35 text-[#dbeafe] hover:bg-[#1e3a8a]/55'
-                        : 'border-[#bfdbfe] bg-[#eff6ff] text-[#1e40af] hover:border-[#60a5fa] hover:bg-[#dbeafe]'
-                    }`}
-                  >
-                    <Landmark className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span className="truncate">¿Cómo es la zona?</span>
-                  </button>
+                  </div>
                   {onVerifyListing &&
-                    (safeListingUrl ? (
+                    (safeListingUrl && !isPortalHidden ? (
                       <a
                         href={safeListingUrl}
                         target="_blank"
@@ -2248,10 +2282,10 @@ export function ListingCard({
                           }, 60);
                         }}
                         aria-label={`Verificar anuncio ${rastreaRef}`}
-                        className="inline-flex h-8.5 w-full min-w-0 items-center justify-center gap-1.5 rounded-lg bg-[#0b7a4b] px-3 text-[11px] font-extrabold whitespace-nowrap text-white shadow-sm transition-colors hover:bg-[#09623d] @[460px]:text-xs"
+                        className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-[#0b7a4b] px-3 text-xs font-extrabold whitespace-nowrap text-white shadow-sm transition-colors hover:bg-[#09623d]"
                       >
                         <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        <span className="truncate">Verificar</span>
+                        <span>Verificar</span>
                       </a>
                     ) : (
                       <button
@@ -2265,10 +2299,10 @@ export function ListingCard({
                           });
                         }}
                         aria-label={`Verificar anuncio ${rastreaRef}`}
-                        className="inline-flex h-8.5 w-full min-w-0 items-center justify-center gap-1.5 rounded-lg bg-[#0b7a4b] px-3 text-[11px] font-extrabold whitespace-nowrap text-white shadow-sm transition-colors hover:bg-[#09623d] @[460px]:text-xs"
+                        className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-[#0b7a4b] px-3 text-xs font-extrabold whitespace-nowrap text-white shadow-sm transition-colors hover:bg-[#09623d]"
                       >
                         <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        <span className="truncate">Verificar</span>
+                        <span>Verificar</span>
                       </button>
                     ))}
                 </div>

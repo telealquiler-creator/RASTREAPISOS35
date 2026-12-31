@@ -4,11 +4,15 @@ import type { PropertyType } from '../types';
 
 interface AgencyDelegateViewProps {
   onBackHome: () => void;
+  onOpenRecommendedAgency?: (slug: string) => void;
 }
 
 const AGENCY_REQUESTS_KEY = 'rastreapisos_agency_delegate_requests_v1';
 
-export function AgencyDelegateView({ onBackHome }: AgencyDelegateViewProps) {
+export function AgencyDelegateView({
+  onBackHome,
+  onOpenRecommendedAgency,
+}: AgencyDelegateViewProps) {
   const [operation, setOperation] = useState<'Venta' | 'Alquiler'>('Venta');
   const [propertyType, setPropertyType] = useState<PropertyType>('Piso');
   const [city, setCity] = useState('València');
@@ -111,6 +115,27 @@ export function AgencyDelegateView({ onBackHome }: AgencyDelegateViewProps) {
               </ul>
             </div>
           </div>
+
+          {onOpenRecommendedAgency && (
+            <div className="rounded-2xl border border-[#e5d6a7] bg-[#111317] p-4 text-white">
+              <p className="text-[11px] font-bold tracking-wide text-[#D4AD51] uppercase">
+                Agencia recomendada · Valencia
+              </p>
+              <p className="mt-1 font-editorial-serif text-lg font-semibold">
+                INVERSIMEDIA
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-white/75">
+                Equipo local con cartera seleccionada, valoración gratuita y atención directa en inversimedia@gmail.com.
+              </p>
+              <button
+                type="button"
+                onClick={() => onOpenRecommendedAgency('inversimedia')}
+                className="mt-3 inline-flex h-9 items-center rounded-lg bg-[#D4AD51] px-4 text-xs font-extrabold text-[#111317] hover:opacity-90"
+              >
+                Ver microsite de INVERSIMEDIA →
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="rounded-2xl border border-[#dce3ec] bg-white p-6 lg:col-span-7">

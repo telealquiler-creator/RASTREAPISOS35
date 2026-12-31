@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, Copy, ExternalLink, MapPin, Phone, X } from 'lucide-react';
+import { Check, Copy, ExternalLink, Lock, MapPin, Phone, X } from 'lucide-react';
 import { PropertyListing } from '../types';
 import {
   formatRastreaReference,
@@ -12,6 +12,8 @@ interface ContactModalProps {
   listing: PropertyListing | null;
   initialNote: string;
   isAlreadyContacted: boolean;
+  canOpenOriginalAd?: boolean;
+  onLockedOriginalAdClick?: (listing: PropertyListing) => void;
   onClose: () => void;
   onSaveContact: (listingId: string, note: string, markContacted: boolean) => void;
 }
@@ -20,6 +22,8 @@ export function ContactModal({
   listing,
   initialNote,
   isAlreadyContacted,
+  canOpenOriginalAd = true,
+  onLockedOriginalAdClick,
   onClose,
   onSaveContact,
 }: ContactModalProps) {
@@ -159,15 +163,26 @@ export function ContactModal({
           </div>
           {safeListingUrl ? (
             <div className="mt-3 border-t border-[#e2e8f0] pt-3">
-              <a
-                href={safeListingUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#cfd6df] bg-white px-3.5 text-xs font-bold text-[#0f2342] transition-colors hover:border-[#ff4d36] hover:text-[#ff4d36]"
-              >
-                <ExternalLink className="h-3.5 w-3.5" />
-                <span>Abrir enlace del anuncio</span>
-              </a>
+              {canOpenOriginalAd ? (
+                <a
+                  href={safeListingUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#cfd6df] bg-white px-3.5 text-xs font-bold text-[#0f2342] transition-colors hover:border-[#ff4d36] hover:text-[#ff4d36]"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  <span>Abrir enlace del anuncio</span>
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onLockedOriginalAdClick?.(listing)}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#fde68a] bg-[#fffbeb] px-3.5 text-xs font-bold text-[#92400e] transition-colors hover:bg-[#fef3c7]"
+                >
+                  <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Abrir enlace del anuncio · Premium</span>
+                </button>
+              )}
             </div>
           ) : (
             <p className="mt-3 border-t border-[#e2e8f0] pt-2.5 text-[11px] leading-relaxed text-[#64748b]">

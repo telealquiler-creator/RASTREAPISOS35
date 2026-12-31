@@ -15,6 +15,7 @@ import {
   Heart,
   Home,
   Landmark,
+  Lock,
   MapPin,
   MessageSquare,
   Phone,
@@ -38,6 +39,7 @@ import {
   saveListingReviews,
 } from '../lib/listingInsights';
 import { buildListingDetailUrl } from '../lib/rentInsurance';
+import { normalizeSafeListingUrl } from '../lib/listingFilters';
 import { buildTelegramDirectUrl, buildTelegramShareUrl } from '../lib/whatsappTemplates';
 import { MortgageCalculatorPanel } from './MortgageCalculatorPanel';
 import { RentInsuranceViabilityPanel } from './RentInsuranceViabilityPanel';
@@ -50,6 +52,7 @@ export interface PropertyDetailSheetViewProps {
   allListings: readonly PropertyListing[];
   isFavorite: boolean;
   isContactUnlocked: boolean;
+  canOpenOriginalAd?: boolean;
   userDisplayName: string;
   userEmail: string;
   userKey: string;
@@ -85,6 +88,7 @@ export function PropertyDetailSheetView({
   allListings,
   isFavorite,
   isContactUnlocked,
+  canOpenOriginalAd,
   userDisplayName,
   userEmail,
   userKey,
@@ -109,6 +113,8 @@ export function PropertyDetailSheetView({
   const [urlCopied, setUrlCopied] = useState(false);
 
   const ownSheetUrl = useMemo(() => buildListingDetailUrl(listing), [listing.id, listing.reference]);
+  const safeOriginalUrl = normalizeSafeListingUrl(listing.listingUrl);
+  const allowOriginalAd = canOpenOriginalAd ?? isContactUnlocked;
 
   const currentIdx = useMemo(
     () => allListings.findIndex((item) => item.id === listing.id),
@@ -389,21 +395,33 @@ export function PropertyDetailSheetView({
                   <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{urlCopied ? 'URL de nuestra ficha copiada' : 'Copiar URL de esta ficha'}</span>
                 </button>
-                {listing.listingUrl && (
-                  <a
-                    href={listing.listingUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    data-testid="sheet-original-ad-link"
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#06143d]/20 bg-white px-4 text-xs font-extrabold text-[#06143d] transition-colors hover:border-[#06143d]"
-                  >
-                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>
-                      Ver anuncio original
-                      {listing.portal ? ` (${listing.portal})` : ''}
-                    </span>
-                  </a>
-                )}
+                {safeOriginalUrl &&
+                  (allowOriginalAd ? (
+                    <a
+                      href={safeOriginalUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-testid="sheet-original-ad-link"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#06143d]/20 bg-white px-4 text-xs font-extrabold text-[#06143d] transition-colors hover:border-[#06143d]"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>
+                        Ver anuncio original
+                        {listing.portal ? ` (${listing.portal})` : ''}
+                      </span>
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      data-testid="sheet-original-ad-link"
+                      title="Disponible en Premium o desbloqueando este anuncio"
+                      onClick={() => onOpenUnlockOrStore(listing)}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#fde68a] bg-[#fffbeb] px-4 text-xs font-extrabold text-[#92400e] transition-colors hover:bg-[#fef3c7]"
+                    >
+                      <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Ver anuncio original</span>
+                    </button>
+                  ))}
               </div>
             </div>
             <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
@@ -461,17 +479,30 @@ export function PropertyDetailSheetView({
               <Share2 className="h-3.5 w-3.5 text-[#0b7a4b]" aria-hidden="true" />
               <span>{copiedMsg || 'Copiar enlace propio'}</span>
             </button>
-            {listing.listingUrl && (
-              <a
-                href={listing.listingUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#0073b7]/30 bg-[#eff6ff] px-2.5 font-bold text-[#0073b7] hover:bg-[#dbeafe]"
-              >
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Ver anuncio original</span>
-              </a>
-            )}
+            {safeOriginalUrl &&
+              (allowOriginalAd ? (
+                <a
+                  href={safeOriginalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="sheet-original-ad-toolbar-link"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#0073b7]/30 bg-[#eff6ff] px-2.5 font-bold text-[#0073b7] hover:bg-[#dbeafe]"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Ver anuncio original</span>
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  data-testid="sheet-original-ad-toolbar-link"
+                  title="Disponible en Premium o desbloqueando este anuncio"
+                  onClick={() => onOpenUnlockOrStore(listing)}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#fde68a] bg-[#fffbeb] px-2.5 font-bold text-[#92400e] hover:bg-[#fef3c7]"
+                >
+                  <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Ver anuncio original</span>
+                </button>
+              ))}
             <button
               type="button"
               onClick={() => onToggleFavorite(listing.id)}

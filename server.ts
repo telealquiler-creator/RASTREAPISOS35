@@ -1803,6 +1803,60 @@ Contexto actual: ${filteredCount} anuncios visibles de ${totalListings} totales.
     }
   });
 
+  app.post('/api/agency-contact', (req: Request, res: Response) => {
+    const sanitize = (v: unknown, max: number) =>
+      typeof v === 'string' ? v.replace(/[\r\n]+/g, ' ').trim().slice(0, max) : '';
+    const sanitizeBody = (v: unknown, max: number) =>
+      typeof v === 'string' ? v.trim().slice(0, max) : '';
+
+    const agencySlug = sanitize(req.body?.agencySlug, 80);
+    const agencyName = sanitize(req.body?.agencyName, 120) || 'Agencia';
+    const rawTarget = sanitize(req.body?.targetEmail, 160);
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const targetEmail = emailRegex.test(rawTarget) ? rawTarget : 'inversimedia@gmail.com';
+
+    const name = sanitize(req.body?.name, 120);
+    const phone = sanitize(req.body?.phone, 40);
+    const email = sanitize(req.body?.email, 160);
+    const propertyRef = sanitize(req.body?.propertyRef, 60);
+    const subject = sanitize(req.body?.subject, 160) || `Consulta web · ${agencyName}`;
+    const message = sanitizeBody(req.body?.message, 2500);
+
+    if (!name || (!phone && !email) || !message) {
+      res.status(400).json({
+        ok: false,
+        error: 'Completa tu nombre, un teléfono o email y tu mensaje.',
+      });
+      return;
+    }
+
+    const composedBody = [
+      message,
+      '',
+      '— Datos de contacto —',
+      `Nombre: ${name}`,
+      `Teléfono: ${phone || 'No indicado'}`,
+      `Email: ${email || 'No indicado'}`,
+      propertyRef ? `Referencia: ${propertyRef}` : '',
+      `Origen: rastreapisos.com/${agencySlug || 'inversimedia'}`,
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    const mailtoUrl = `mailto:${encodeURIComponent(targetEmail)}?subject=${encodeURIComponent(
+      subject
+    )}&body=${encodeURIComponent(composedBody)}`;
+
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      ok: true,
+      targetEmail,
+      deliveryMode: 'inbox_only',
+      mailtoUrl,
+      receivedAt: new Date().toISOString(),
+    });
+  });
+
   if (!IS_PROD) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
