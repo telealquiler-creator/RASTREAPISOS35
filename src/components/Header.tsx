@@ -120,7 +120,7 @@ const VIEW_TITLES: Record<AppView, string> = {
   tickets: 'Soporte · Mis tickets de ayuda (info@rastreapisos.com)',
   'ficha-anuncio': 'Ficha completa de anuncio',
   hipoteca: 'Calculadora hipotecaria · Simulador de cuotas y capacidad',
-  inicio: 'RastreaPisos · Portada comercial de particulares y servicios',
+  inicio: '',
   'valora-tu-casa': 'Valora tu casa · Tasación orientativa con datos reales del catálogo',
   compradores: 'Compradores e inquilinos que buscan · Vivienda y habitación',
   'publicar-gratis': 'Publica tu anuncio gratis en 3 pasos',
@@ -522,6 +522,16 @@ export function Header({
           },
         ]
       : []),
+    ...(userInfo?.roleLabel === 'Inmobiliaria' || isAdmin
+      ? [
+          {
+            label: 'Microsite y plantilla de agencia',
+            view: 'microsite-panel' as AppView,
+            icon: 'store' as AccountIconKey,
+            iconClass: 'text-[#b45309]',
+          },
+        ]
+      : []),
     ...(isOwnerRole ||
     userInfo?.roleLabel === 'Inmobiliaria' ||
     isCaptadorRole
@@ -656,7 +666,7 @@ export function Header({
   ];
 
   return (
-    <div className="sticky top-0 z-30 print:hidden">
+    <div data-host-sticky-header="true" className="sticky top-0 z-30 print:hidden">
       <header className="border-b border-[#e2e8f0] bg-white">
         <div className="mx-auto flex min-h-14 max-w-6xl items-center justify-between gap-2 px-2.5 py-1 sm:gap-4 sm:px-5 lg:gap-6">
           {/* Left group: Brand logo + Buscar */}
@@ -1451,27 +1461,34 @@ export function Header({
       {/* Clean navy title band — includes full tour button & persistent admin "Ver como" switcher on all views */}
       <div className="bg-[#06143d] text-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-5 gap-y-1.5 px-3 py-2 text-center sm:px-5">
-          <p
-            key={currentView === 'buscar' ? `buscar-${bannerPhraseIdx}` : currentView}
-            data-testid="header-banner-title"
-            className={
+          {(() => {
+            const bannerTitle =
               currentView === 'buscar'
-                ? 'text-center font-display text-[15px] leading-tight font-extrabold tracking-tight text-white transition-opacity duration-300 sm:text-[18px] md:text-[20px] lg:text-[22px]'
-                : 'text-center text-xs font-semibold sm:text-[13px]'
-            }
-          >
-            {currentView === 'buscar'
-              ? BUSCAR_BANNER_PHRASES[bannerPhraseIdx]
-              : currentView === 'perfil' && !isAdmin
-              ? 'Perfil de usuario'
-              : currentView === 'facturas' && isPartnerRestrictedRole
-              ? 'Cobros'
-              : currentView === 'visitas'
-              ? 'Calendario de citas'
-              : currentView === 'crm'
-              ? crmLabel
-              : VIEW_TITLES[currentView]}
-          </p>
+                ? BUSCAR_BANNER_PHRASES[bannerPhraseIdx]
+                : currentView === 'perfil' && !isAdmin
+                ? 'Perfil de usuario'
+                : currentView === 'facturas' && isPartnerRestrictedRole
+                ? 'Cobros'
+                : currentView === 'visitas'
+                ? 'Calendario de citas'
+                : currentView === 'crm'
+                ? crmLabel
+                : VIEW_TITLES[currentView];
+            if (!bannerTitle) return null;
+            return (
+              <p
+                key={currentView === 'buscar' ? `buscar-${bannerPhraseIdx}` : currentView}
+                data-testid="header-banner-title"
+                className={
+                  currentView === 'buscar'
+                    ? 'text-center font-display text-[15px] leading-tight font-extrabold tracking-tight text-white transition-opacity duration-300 sm:text-[18px] md:text-[20px] lg:text-[22px]'
+                    : 'text-center text-xs font-semibold sm:text-[13px]'
+                }
+              >
+                {bannerTitle}
+              </p>
+            );
+          })()}
           <div className="flex flex-wrap items-center justify-center gap-2">
             <button
               type="button"

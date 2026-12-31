@@ -7,6 +7,7 @@ import {
   BedDouble,
   Eye,
   Heart,
+  HelpCircle,
   Layers,
   MapPin,
   Maximize2,
@@ -52,6 +53,7 @@ interface ListingsMapViewProps {
   onToggleFavorite: (id: string) => void;
   onOpenFullListing: (listing: PropertyListing) => void;
   onSwitchToList: () => void;
+  onOpenDrawTour?: () => void;
 }
 
 function escapeHtml(raw: string): string {
@@ -83,6 +85,7 @@ export function ListingsMapView({
   onToggleFavorite,
   onOpenFullListing,
   onSwitchToList,
+  onOpenDrawTour,
 }: ListingsMapViewProps) {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -756,6 +759,17 @@ export function ListingsMapView({
                   : 'Dibujar zona'}
               </span>
             </button>
+            {onOpenDrawTour && (
+              <button
+                type="button"
+                data-testid="map-draw-tour-btn"
+                onClick={onOpenDrawTour}
+                className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#7dd3fc] bg-[#f0f9ff] px-2.5 text-[11px] font-bold text-[#0369a1] transition-colors hover:bg-[#e0f2fe]"
+              >
+                <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>¿Cómo dibujar?</span>
+              </button>
+            )}
             <button
               type="button"
               data-testid="map-circle-filter-toggle"
@@ -846,6 +860,16 @@ export function ListingsMapView({
               >
                 Quitar zona
               </button>
+              {onOpenDrawTour && (
+                <button
+                  type="button"
+                  onClick={onOpenDrawTour}
+                  className="inline-flex h-7 items-center gap-1 rounded-lg border border-[#7dd3fc] bg-white px-2.5 text-[11px] font-bold text-[#0369a1] hover:bg-[#f0f9ff]"
+                >
+                  <HelpCircle className="h-3 w-3" aria-hidden="true" />
+                  <span>Ver recorrido</span>
+                </button>
+              )}
             </div>
           </div>
         )}

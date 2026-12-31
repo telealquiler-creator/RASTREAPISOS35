@@ -42,6 +42,7 @@ export interface AgencyProperty {
   floor: string;
   description: string;
   imageUrl: string;
+  gallery?: string[];
   features: string[];
   lat: number;
   lng: number;
@@ -52,7 +53,14 @@ export interface AgencyProperty {
   isFurnished?: boolean;
   condition?: 'Obra nueva' | 'Reformado' | 'Buen estado' | 'A reformar';
   energyRating?: 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G';
+  energyConsumption?: string;
+  emissionsRating?: 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G';
   orientation?: string;
+  heating?: string;
+  yearBuilt?: number;
+  communityFee?: number;
+  deposit?: string;
+  availableFrom?: string;
   petsAllowed?: boolean;
   createdAt: string;
 }
@@ -1105,6 +1113,7 @@ export function createInversimediaDefaultMicrosite(): AgencyMicrositeConfig {
         operation: 'Alquiler',
         propertyType: 'Habitación',
         price: 600,
+        previousPrice: 650,
         city: 'Valencia',
         neighborhood: 'Jesús',
         address: 'C/ Gaspar Aguilar, Jesús',
@@ -1113,9 +1122,26 @@ export function createInversimediaDefaultMicrosite(): AgencyMicrositeConfig {
         bathrooms: 1,
         floor: '3.ª con ascensor',
         description:
-          'Habitación amplia con cama doble, escritorio, armario empotrado y ventana exterior en piso reformado y tranquilo junto al metro de Jesús.',
+          'Habitación exterior muy luminosa con cama doble de 150 cm, escritorio ergonómico, armario empotrado de gran capacidad y cerradura individual. Ubicada en un piso recién reformado y silencioso junto al metro de Jesús, supermercados y zonas verdes. Ambiente tranquilo ideal para profesionales o estudiantes de máster. Cocina equipada con electrodomésticos modernos, salón compartido amplio y conexión wifi de fibra de alta velocidad incluida en la organización de la vivienda.',
         imageUrl: '/src/assets/images/bedroom_double_modern_1798385724357.jpg',
-        features: ['Ascensor', 'Amueblado', 'Wifi fibra', 'Gastos transparentes'],
+        gallery: [
+          '/src/assets/images/bedroom_double_modern_1798385724357.jpg',
+          '/src/assets/images/sketch_rp12_bright_kitchen_1798378915249.jpg',
+          '/src/assets/images/sketch_rp13_modern_bath_1798378916396.jpg',
+          '/src/assets/images/sketch_rp7_shared_living_1798378402387.jpg',
+          '/src/assets/images/barrio_jesus_1798590580195.jpg',
+        ],
+        features: [
+          'Ascensor',
+          'Amueblado',
+          'Wifi fibra',
+          'Escritorio',
+          'Armario empotrado',
+          'Aire acondicionado',
+          'Cocina equipada',
+          'Cerradura en puerta',
+          'Gastos transparentes',
+        ],
         lat: 39.4573,
         lng: -0.3887,
         status: 'disponible',
@@ -1124,6 +1150,13 @@ export function createInversimediaDefaultMicrosite(): AgencyMicrositeConfig {
         isFurnished: true,
         condition: 'Reformado',
         energyRating: 'D',
+        energyConsumption: '108 kWh/m² año',
+        emissionsRating: 'D',
+        orientation: 'Sur / Exterior',
+        heating: 'Bomba de calor / frío',
+        yearBuilt: 1998,
+        deposit: '1 mes de fianza',
+        availableFrom: 'Disponible ya',
         petsAllowed: false,
         createdAt: nowIso,
       },
@@ -1142,13 +1175,42 @@ export function createInversimediaDefaultMicrosite(): AgencyMicrositeConfig {
         bathrooms: 1,
         floor: '4.ª con ascensor',
         description:
-          'Vivienda completamente equipada con cocina abierta, terraza privada orientada al este y excelente conexión con el Jardín del Turia y la playa.',
+          'Vivienda completamente equipada y lista para entrar a vivir en una de las calles mejor comunicadas de Aiora. Destaca por su cocina abierta de diseño, salón con salida directa a una terraza privada soleada orientada al este y dormitorio doble con amplio almacenamiento. Excelente conexión a pie con el Jardín del Turia, la Ciudad de las Artes y el metro Ayora. Finca cuidada con ascensor y vecinos tranquilos.',
         imageUrl: '/src/assets/images/sketch_rp12_bright_kitchen_1798378915249.jpg',
-        features: ['Terraza', 'Aire acondicionado', 'Ascensor', 'Amueblado'],
+        gallery: [
+          '/src/assets/images/sketch_rp12_bright_kitchen_1798378915249.jpg',
+          '/src/assets/images/sketch_rp15_sunny_terrace_1798378916920.jpg',
+          '/src/assets/images/bedroom_double_med_1798385722931.jpg',
+          '/src/assets/images/sketch_rp14_dining_lounge_1798378916891.jpg',
+          '/src/assets/images/sketch_rp13_modern_bath_1798378916396.jpg',
+        ],
+        features: [
+          'Terraza privada',
+          'Aire acondicionado',
+          'Ascensor',
+          'Amueblado',
+          'Cocina americana',
+          'Ventanas Climalit',
+          'Electrodomésticos',
+          'Puerta blindada',
+          'Cerca del metro',
+        ],
         lat: 39.4659,
         lng: -0.3472,
         status: 'disponible',
         featured: true,
+        hasElevator: true,
+        isFurnished: true,
+        condition: 'Reformado',
+        energyRating: 'C',
+        energyConsumption: '84 kWh/m² año',
+        emissionsRating: 'C',
+        orientation: 'Este (sol de mañana)',
+        heating: 'Split frío / calor',
+        yearBuilt: 2006,
+        deposit: '1 mes de fianza',
+        availableFrom: 'Entrada inmediata',
+        petsAllowed: false,
         createdAt: nowIso,
       },
       {
@@ -1158,6 +1220,7 @@ export function createInversimediaDefaultMicrosite(): AgencyMicrositeConfig {
         operation: 'Alquiler',
         propertyType: 'Piso',
         price: 1100,
+        previousPrice: 1180,
         city: 'Valencia',
         neighborhood: 'Aiora',
         address: 'Av. del Puerto, Aiora',
@@ -1166,13 +1229,42 @@ export function createInversimediaDefaultMicrosite(): AgencyMicrositeConfig {
         bathrooms: 1,
         floor: '2.ª con ascensor',
         description:
-          'Espacioso salón-comedor con ventanales climalit, cocina americana a estrenar y dos dormitorios silenciosos con orientación cruzada.',
+          'Espacioso salón-comedor con ventanales climalit y salida a balcón-terraza, cocina americana a estrenar con encimera de cuarzo y dos dormitorios silenciosos con ventilación cruzada. Vivienda muy funcional situada en plena Avenida del Puerto, a un paso de comercios, colegios, transporte público y carril bici hacia la playa de la Malvarrosa. Reforma integral con iluminación LED y baño moderno con plato de ducha.',
         imageUrl: '/src/assets/images/sketch_rp14_dining_lounge_1798378916891.jpg',
-        features: ['Ascensor', 'Ventanas Climalit', 'Cocina equipada', 'Balcón'],
+        gallery: [
+          '/src/assets/images/sketch_rp14_dining_lounge_1798378916891.jpg',
+          '/src/assets/images/sketch_rp12_bright_kitchen_1798378915249.jpg',
+          '/src/assets/images/bedroom_single_nordic_1798385721674.jpg',
+          '/src/assets/images/sketch_rp5_corner_balcony_1798378400131.jpg',
+          '/src/assets/images/sketch_rp13_modern_bath_1798378916396.jpg',
+        ],
+        features: [
+          'Ascensor',
+          'Ventanas Climalit',
+          'Cocina equipada',
+          'Balcón / Terraza',
+          'Ventilación cruzada',
+          'Iluminación LED',
+          'Ducha con mampara',
+          'Suelo porcelánico',
+          'Transporte cercano',
+        ],
         lat: 39.4638,
         lng: -0.3511,
         status: 'disponible',
         featured: true,
+        hasElevator: true,
+        isFurnished: false,
+        condition: 'Reformado',
+        energyRating: 'B',
+        energyConsumption: '59 kWh/m² año',
+        emissionsRating: 'B',
+        orientation: 'Noreste / Suroeste',
+        heating: 'Aire acondicionado inverter',
+        yearBuilt: 2002,
+        deposit: '1 mes de fianza',
+        availableFrom: 'Disponible ya',
+        petsAllowed: true,
         createdAt: nowIso,
       },
       {

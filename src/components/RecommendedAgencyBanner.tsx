@@ -1,5 +1,6 @@
 import { ArrowUpRight, X } from 'lucide-react';
 import type { AgencyMicrositeConfig } from '../lib/agencyMicrosite';
+import { InversimediaLogo } from './InversimediaLogo';
 
 interface RecommendedAgencyBannerProps {
   agency: AgencyMicrositeConfig;
@@ -12,6 +13,8 @@ export function RecommendedAgencyBanner({
   onOpenMicrosite,
   onDismiss,
 }: RecommendedAgencyBannerProps) {
+  const isInversimedia = agency.slug.toLowerCase() === 'inversimedia';
+
   return (
     <aside
       data-testid="recommended-agency-banner"
@@ -24,16 +27,20 @@ export function RecommendedAgencyBanner({
     >
       <div className="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3.5 sm:items-center">
-          <div
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg font-editorial-serif text-base font-bold tracking-wide"
-            style={{
-              backgroundColor: agency.colors.accent,
-              color: agency.colors.accentText,
-            }}
-            aria-hidden="true"
-          >
-            {agency.monogram}
-          </div>
+          {isInversimedia ? (
+            <InversimediaLogo variant="badge" className="px-3 py-2" />
+          ) : (
+            <div
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg font-editorial-serif text-base font-bold tracking-wide"
+              style={{
+                backgroundColor: agency.colors.accent,
+                color: agency.colors.accentText,
+              }}
+              aria-hidden="true"
+            >
+              {agency.monogram}
+            </div>
+          )}
           <div className="min-w-0">
             <p
               className="text-[11px] font-semibold tracking-wide"

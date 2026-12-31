@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowRight,
   Briefcase,
@@ -38,6 +38,39 @@ interface HomeLandingViewProps {
   onSearchByRefOrPhone?: (value: string) => void;
 }
 
+const HERO_SLIDES: { title: string; subtitle: string }[] = [
+  {
+    title: 'Encuentra tu inmueble ideal',
+    subtitle:
+      'Para compradores, inquilinos, propietarios e inmobiliarias. Busca en lenguaje natural o por voz, dibuja tu zona en el mapa y calcula hipoteca o valoración en segundos.',
+  },
+  {
+    title: 'Encuentra tu comprador ideal',
+    subtitle:
+      'Publica y conecta con personas y agencias que buscan activamente en tu zona con presupuesto real. Compara ofertas y gestiona tus visitas desde un solo panel.',
+  },
+  {
+    title: 'Encuentra tu inquilino ideal',
+    subtitle:
+      'Alquila con más seguridad y menos pérdidas de tiempo: accede a demandas reales, herramientas de solvencia y comunicación directa con particulares y profesionales.',
+  },
+  {
+    title: 'Encuentra tu agencia ideal',
+    subtitle:
+      'Compara agencias locales verificadas, explora su cartera en su propio microsite y decide si gestionas tu operación por tu cuenta o con equipo profesional.',
+  },
+  {
+    title: 'Encuentra tu próxima oportunidad',
+    subtitle:
+      'Todo el ecosistema inmobiliario reunido: anuncios actualizados, demandas activas, valoraciones con datos reales, mapas inteligentes y trámites guiados.',
+  },
+  {
+    title: 'Conecta propietarios, clientes y agencias',
+    subtitle:
+      'Una plataforma abierta para quien compra, alquila, vende o gestiona inmuebles. Filtra a tu medida, guarda alertas y avanza con información clara en cada paso.',
+  },
+];
+
 export function HomeLandingView({
   totalListingsCount,
   privateOnlyCount,
@@ -55,6 +88,33 @@ export function HomeLandingView({
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [newsletterTopic, setNewsletterTopic] = useState('Piso de particular');
   const [newsletterSaved, setNewsletterSaved] = useState(false);
+  const [heroSlideIdx, setHeroSlideIdx] = useState(0);
+  const [heroHovered, setHeroHovered] = useState(false);
+  const [heroFading, setHeroFading] = useState(false);
+
+  useEffect(() => {
+    if (heroHovered) return;
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+    let swapTimer: number | undefined;
+    const interval = window.setInterval(() => {
+      setHeroFading(true);
+      swapTimer = window.setTimeout(() => {
+        setHeroSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length);
+        setHeroFading(false);
+      }, 240);
+    }, 4600);
+    return () => {
+      window.clearInterval(interval);
+      if (swapTimer) window.clearTimeout(swapTimer);
+    };
+  }, [heroHovered]);
+
+  const activeHeroSlide = HERO_SLIDES[heroSlideIdx];
 
   const handleNewsletterSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -80,7 +140,7 @@ export function HomeLandingView({
   return (
     <div className="space-y-12 pb-12" data-testid="home-landing-view">
       {/* 1. Hero with Mediterranean photography, natural + voice search, and 4 quick tools */}
-      <section className="relative rounded-3xl border border-[#0f2342]/10 bg-[#06143d] text-white">
+      <section className="relative z-20 rounded-3xl border border-[#0f2342]/10 bg-[#06143d] text-white">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl"
@@ -95,19 +155,62 @@ export function HomeLandingView({
         </div>
 
         <div className="relative z-10 mx-auto max-w-5xl px-5 py-12 text-center sm:px-8 sm:py-16">
-          <h1
-            className="mx-auto max-w-3xl font-display font-extrabold tracking-tight text-white"
-            style={{
-              fontSize: 'clamp(1.9rem, 3.8vw, 3.2rem)',
-              lineHeight: 1.12,
-              textWrap: 'balance',
-            }}
+          <div
+            onMouseEnter={() => setHeroHovered(true)}
+            onMouseLeave={() => setHeroHovered(false)}
+            className="mx-auto max-w-3xl"
           >
-            Encuentra, valora y gestiona tu vivienda directo con el propietario
-          </h1>
-          <p className="mx-auto mt-3 max-w-2xl text-sm text-white/85 sm:text-base">
-            Sin comisiones de agencia ni intermediarios. Busca en lenguaje natural o por voz, dibuja tu zona en el mapa y calcula hipoteca o valoración en segundos.
-          </p>
+            <div
+              className={`transition-all duration-300 ${
+                heroFading ? 'translate-y-1 opacity-0' : 'translate-y-0 opacity-100'
+              }`}
+            >
+              <h1
+                data-testid="home-hero-title"
+                className="mx-auto flex min-h-[2.3em] max-w-3xl items-center justify-center font-display font-extrabold tracking-tight text-white"
+                style={{
+                  fontSize: 'clamp(1.95rem, 3.8vw, 3.2rem)',
+                  lineHeight: 1.12,
+                  textWrap: 'balance',
+                }}
+              >
+                {activeHeroSlide.title}
+              </h1>
+              <p
+                data-testid="home-hero-subtitle"
+                className="mx-auto mt-3 min-h-[3.2rem] max-w-2xl text-sm text-white/85 sm:text-base"
+              >
+                {activeHeroSlide.subtitle}
+              </p>
+            </div>
+            <div
+              className="mt-4 flex items-center justify-center gap-1.5"
+              role="tablist"
+              aria-label="Titulares destacados"
+            >
+              {HERO_SLIDES.map((slide, idx) => {
+                const active = idx === heroSlideIdx;
+                return (
+                  <button
+                    key={slide.title}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    aria-label={slide.title}
+                    onClick={() => {
+                      setHeroFading(false);
+                      setHeroSlideIdx(idx);
+                    }}
+                    className={`h-1.5 rounded-full transition-all duration-300 ${
+                      active
+                        ? 'w-7 bg-[#ff4d36]'
+                        : 'w-2 bg-white/35 hover:bg-white/65'
+                    }`}
+                  />
+                );
+              })}
+            </div>
+          </div>
 
           <div className="mt-7">
             <NaturalSearchBar
@@ -122,38 +225,38 @@ export function HomeLandingView({
           </div>
 
           {/* 4 quick-access action tools */}
-          <div className="mx-auto mt-6 grid max-w-3xl grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <div className="mx-auto mt-6 grid max-w-5xl grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
             <button
               type="button"
               onClick={onOpenRoutePlanner}
-              className="flex items-center justify-center gap-2 rounded-xl border border-white/25 bg-[#0f2342]/85 px-3 py-3 text-xs font-extrabold text-white transition-colors hover:bg-[#ff4d36] hover:border-[#ff4d36]"
+              className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-white/25 bg-[#0f2342]/85 px-3 py-2.5 text-center text-xs leading-tight font-extrabold text-white transition-colors hover:border-[#ff4d36] hover:bg-[#ff4d36]"
             >
               <Navigation className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="truncate">¿Cómo llegar?</span>
+              <span>¿Cómo llegar a tu inmueble ideal?</span>
             </button>
             <button
               type="button"
               onClick={() => onNavigate('valora-tu-casa')}
-              className="flex items-center justify-center gap-2 rounded-xl border border-white/25 bg-[#0f2342]/85 px-3 py-3 text-xs font-extrabold text-white transition-colors hover:bg-[#ff4d36] hover:border-[#ff4d36]"
+              className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-white/25 bg-[#0f2342]/85 px-3 py-2.5 text-center text-xs leading-tight font-extrabold text-white transition-colors hover:border-[#ff4d36] hover:bg-[#ff4d36]"
             >
               <Home className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="truncate">Valora tu casa</span>
+              <span>Valora tu inmueble</span>
             </button>
             <button
               type="button"
               onClick={() => onNavigate('hipoteca')}
-              className="flex items-center justify-center gap-2 rounded-xl border border-white/25 bg-[#0f2342]/85 px-3 py-3 text-xs font-extrabold text-white transition-colors hover:bg-[#ff4d36] hover:border-[#ff4d36]"
+              className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-white/25 bg-[#0f2342]/85 px-3 py-2.5 text-center text-xs leading-tight font-extrabold text-white transition-colors hover:border-[#ff4d36] hover:bg-[#ff4d36]"
             >
               <Calculator className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="truncate">Calcula hipoteca</span>
+              <span>Calcula hipoteca rápido</span>
             </button>
             <button
               type="button"
               onClick={() => onNavigate('compradores')}
-              className="flex items-center justify-center gap-2 rounded-xl border border-white/25 bg-[#0f2342]/85 px-3 py-3 text-xs font-extrabold text-white transition-colors hover:bg-[#ff4d36] hover:border-[#ff4d36]"
+              className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-white/25 bg-[#0f2342]/85 px-3 py-2.5 text-center text-xs leading-tight font-extrabold text-white transition-colors hover:border-[#ff4d36] hover:bg-[#ff4d36]"
             >
               <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="truncate">Compradores</span>
+              <span>Compradores e Inquilinos que buscan</span>
             </button>
           </div>
         </div>
@@ -230,7 +333,7 @@ export function HomeLandingView({
             </li>
             <li className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 shrink-0 text-[#4ade80]" />
-              <span>Sin comisiones de agencia</span>
+              <span>Espacio para particulares y agencias</span>
             </li>
             <li className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 shrink-0 text-[#4ade80]" />

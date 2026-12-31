@@ -62,6 +62,18 @@ export function NaturalSearchBar({
   );
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
+  const suppressNextFocusOpenRef = useRef(false);
+
+  const focusInputWithoutOpeningMenu = () => {
+    suppressNextFocusOpenRef.current = true;
+    window.setTimeout(() => {
+      inputRef.current?.focus();
+      window.setTimeout(() => {
+        suppressNextFocusOpenRef.current = false;
+      }, 60);
+    }, 0);
+  };
 
   useEffect(() => {
     if (!modesOpen) return;
@@ -70,8 +82,17 @@ export function NaturalSearchBar({
         setModesOpen(false);
       }
     };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setModesOpen(false);
+      }
+    };
     document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, [modesOpen]);
 
   const previewParsed = useMemo(
@@ -109,6 +130,11 @@ export function NaturalSearchBar({
 
   const handleVoiceClick = () => {
     if (listening) {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // ignore stop errors
+      }
       setListening(false);
       return;
     }
@@ -126,17 +152,23 @@ export function NaturalSearchBar({
     try {
       const recognition = new Rec();
       recognition.lang = 'es-ES';
-      recognition.interimResults = false;
+      recognition.interimResults = true;
       recognition.maxAlternatives = 1;
+      recognitionRef.current = recognition;
       setMode('natural');
+      setModesOpen(false);
       setListening(true);
-      setVoiceNote('Escuchando... di algo como «piso de 80 m² en Ruzafa».');
+      setVoiceNote('Escuchando… di algo como «piso de 80 m² en Ruzafa».');
       recognition.onresult = (ev) => {
-        const transcript = ev.results?.[0]?.[0]?.transcript || '';
+        const parts: string[] = [];
+        for (let i = 0; i < ev.results.length; i++) {
+          const chunk = ev.results[i]?.[0]?.transcript?.trim();
+          if (chunk) parts.push(chunk);
+        }
+        const transcript = parts.join(' ').trim();
         if (transcript) {
           setQuery(transcript);
-          setVoiceNote(`Reconocido: «${transcript}»`);
-          triggerSubmit(transcript, operation);
+          setVoiceNote(`Reconocido: «${transcript}». Revísalo y pulsa Buscar.`);
         }
       };
       recognition.onerror = () => {
@@ -145,6 +177,8 @@ export function NaturalSearchBar({
       };
       recognition.onend = () => {
         setListening(false);
+        recognitionRef.current = null;
+        focusInputWithoutOpeningMenu();
       };
       recognition.start();
     } catch {
@@ -242,9 +276,23 @@ export function NaturalSearchBar({
               type="text"
               value={query}
               onFocus={() => {
+                if (suppressNextFocusOpenRef.current) {
+                  suppressNextFocusOpenRef.current = false;
+                  return;
+                }
                 if (hasAnyMenuAction) setModesOpen(true);
               }}
-              onChange={(e) => setQuery(e.target.value)}
+              onClick={() => {
+                if (hasAnyMenuAction && !modesOpen) {
+                  setModesOpen(true);
+                }
+              }}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                if (modesOpen && e.target.value.trim().length > 0) {
+                  setModesOpen(false);
+                }
+              }}
               placeholder={
                 mode === 'ref_phone'
                   ? 'Ej. RP-1042 o teléfono 612345678'
@@ -340,7 +388,7 @@ export function NaturalSearchBar({
               onClick={() => {
                 setMode('natural');
                 setModesOpen(false);
-                inputRef.current?.focus();
+                focusInputWithoutOpeningMenu();
               }}
               className="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-[#f4f6f9]"
             >
@@ -366,7 +414,7 @@ export function NaturalSearchBar({
                   setMode('ref_phone');
                   setQuery('');
                   setModesOpen(false);
-                  setTimeout(() => inputRef.current?.focus(), 0);
+                  focusInputWithoutOpeningMenu();
                 }}
                 className="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-[#f4f6f9]"
               >

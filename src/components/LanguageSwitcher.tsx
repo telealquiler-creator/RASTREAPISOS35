@@ -439,7 +439,17 @@ function FlagBadge({
   );
 }
 
-export function LanguageSwitcher() {
+interface LanguageSwitcherProps {
+  /** Optional custom top offset classes for the dropdown panel when mounted inside a stacked header. */
+  panelTopClassName?: string;
+  /** Optional exact pixel top offset measured from stacked headers. */
+  panelTopPx?: number;
+}
+
+export function LanguageSwitcher({
+  panelTopClassName = 'top-14 sm:top-[60px]',
+  panelTopPx,
+}: LanguageSwitcherProps = {}) {
   const [open, setOpen] = useState(false);
   const [rareExpanded, setRareExpanded] = useState(false);
   const [query, setQuery] = useState('');
@@ -652,7 +662,19 @@ export function LanguageSwitcher() {
             role="dialog"
             aria-label="Seleccionar idioma de la web"
             data-testid="language-switcher-panel"
-            className="fixed inset-x-3 top-14 z-50 flex max-h-[82vh] flex-col overflow-hidden rounded-xl bg-white text-[#0f2342] shadow-[0_18px_48px_rgba(6,20,61,0.28)] ring-1 ring-[#cbd5e1]/80 sm:inset-x-auto sm:left-1/2 sm:top-[60px] sm:max-h-[calc(100vh-72px)] sm:w-[min(98vw,1412px)] sm:-translate-x-1/2"
+            className={`fixed inset-x-3 z-50 flex max-h-[82vh] flex-col overflow-hidden rounded-xl bg-white text-[#0f2342] shadow-[0_18px_48px_rgba(6,20,61,0.28)] ring-1 ring-[#cbd5e1]/80 sm:inset-x-auto sm:left-1/2 sm:w-[min(98vw,1412px)] sm:-translate-x-1/2 ${
+              panelTopPx === undefined
+                ? `sm:max-h-[calc(100vh-140px)] ${panelTopClassName}`
+                : ''
+            }`}
+            style={
+              panelTopPx !== undefined
+                ? {
+                    top: panelTopPx,
+                    maxHeight: `calc(100vh - ${panelTopPx + 14}px)`,
+                  }
+                : undefined
+            }
           >
             {/* Single compact navy header with inline search */}
             <div className="flex flex-wrap items-center gap-2 bg-[#06143d] px-3 py-2 text-white sm:flex-nowrap">

@@ -7,13 +7,18 @@ import {
   Edit3,
   Eye,
   FileArchive,
+  FileText,
   Home,
   ImagePlus,
   Loader2,
+  MapPin,
   PauseCircle,
+  Phone,
   PlayCircle,
   Plus,
   ScanSearch,
+  ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   Upload,
@@ -142,8 +147,97 @@ export function OwnerPropertiesView({
   const [pendingPhotos, setPendingPhotos] = useState<PendingPropertyPhoto[]>([]);
   const [photosBusy, setPhotosBusy] = useState(false);
   const [photosNotice, setPhotosNotice] = useState('');
+  const [activeAnchorId, setActiveAnchorId] = useState<string>('alta-captura');
 
   const isAdminView = isAdmin || isAdminUploadMode;
+
+  const formAnchors = useMemo(
+    () => [
+      {
+        id: 'alta-captura',
+        label: 'Captura e IA',
+        icon: ScanSearch,
+        done: Boolean(screenshotDataUrl || analysisSummary),
+      },
+      {
+        id: 'alta-datos-basicos',
+        label: 'Datos básicos',
+        icon: Home,
+        done: Number(draft.price) >= 50,
+      },
+      {
+        id: 'alta-ubicacion',
+        label: 'Ubicación',
+        icon: MapPin,
+        done: Boolean(draft.city.trim() && draft.neighborhood.trim()),
+      },
+      {
+        id: 'alta-caracteristicas',
+        label: 'Características',
+        icon: SlidersHorizontal,
+        done: Number(draft.areaSqm) >= 8 && Number(draft.rooms) >= 1,
+      },
+      {
+        id: 'alta-contacto',
+        label: 'Contacto',
+        icon: Phone,
+        done: Boolean(draft.advertiserName.trim() && draft.phoneFull.trim().length >= 9),
+      },
+      {
+        id: 'alta-descripcion',
+        label: 'Descripción',
+        icon: FileText,
+        done: draft.description.trim().length >= 10,
+      },
+      {
+        id: 'alta-fotos',
+        label: `Fotos (${pendingPhotos.length})`,
+        icon: ImagePlus,
+        done: pendingPhotos.length > 0,
+      },
+      {
+        id: 'alta-confirmar',
+        label: 'Confirmar y publicar',
+        icon: ShieldCheck,
+        done: draft.confirmParticular,
+      },
+    ],
+    [screenshotDataUrl, analysisSummary, draft, pendingPhotos.length]
+  );
+
+  useEffect(() => {
+    if (!showForm || typeof window === 'undefined' || !('IntersectionObserver' in window)) {
+      return;
+    }
+    const sectionIds = formAnchors.map((a) => a.id);
+    const elements = sectionIds
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => Boolean(el));
+    if (elements.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible[0]?.target.id) {
+          setActiveAnchorId(visible[0].target.id);
+        }
+      },
+      { rootMargin: '-18% 0px -65% 0px', threshold: 0.05 }
+    );
+    for (const el of elements) observer.observe(el);
+    return () => observer.disconnect();
+  }, [showForm, formAnchors]);
+
+  const handleAnchorClick = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
+    e.preventDefault();
+    setActiveAnchorId(id);
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
   const myProperties = useMemo(() => {
     if (isAdminView) return ownerProperties;
@@ -392,7 +486,7 @@ export function OwnerPropertiesView({
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 pb-10">
+    <div className="mx-auto max-w-6xl space-y-6 pb-10">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#dce3ec] bg-white px-5 py-4 shadow-xs">
         <div>
@@ -508,44 +602,98 @@ export function OwnerPropertiesView({
         </div>
       )}
 
-      {/* Create / Edit Property Form */}
+      {/* Create / Edit Property Form with sticky left anchor sidebar */}
       {showForm && (
-        <form
-          onSubmit={handleSubmit}
-          noValidate
-          className="rounded-2xl border border-[#dce3ec] bg-white p-5 shadow-xs sm:p-6"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e6ecf2] pb-3">
-            <h2 className="flex items-center gap-2 font-display text-lg font-extrabold text-[#06143d]">
-              <Building2 className="h-5 w-5 text-[#ff4d36]" aria-hidden="true" />
-              <span>
-                {editingRecord
-                  ? `Editar propiedad ${editingRecord.rastreaReference}`
-                  : 'Alta directa de propiedad'}
-              </span>
-            </h2>
-            {editingRecord && (
-              <button
-                type="button"
-                onClick={resetForm}
-                className="text-xs font-bold text-[#4f6278] hover:text-[#06143d]"
-              >
-                Cancelar edición
-              </button>
-            )}
-          </div>
-
-          {/* Step 1: Full-page screenshot upload & AI extraction */}
-          <div
-            data-testid="property-screenshot-importer"
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) => {
-              e.preventDefault();
-              const dropped = e.dataTransfer.files?.[0];
-              if (dropped) void handleScreenshotFile(dropped);
-            }}
-            className="mt-4 rounded-xl border border-[#bfdbfe] bg-[#eff6ff]/70 p-4"
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start">
+          <nav
+            aria-label="Secciones de la ficha de alta"
+            data-testid="property-form-anchors"
+            className="rounded-2xl border border-[#dce3ec] bg-white p-3 shadow-xs lg:sticky lg:top-28"
           >
+            <p className="mb-2 px-2 text-[11px] font-extrabold tracking-wide text-[#64748b] uppercase">
+              Secciones de la ficha
+            </p>
+            <ul className="flex gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:gap-1 lg:overflow-visible lg:pb-0">
+              {formAnchors.map((item) => {
+                const Icon = item.icon;
+                const isActive = activeAnchorId === item.id;
+                return (
+                  <li key={item.id} className="shrink-0 lg:shrink">
+                    <a
+                      href={`#${item.id}`}
+                      onClick={(e) => handleAnchorClick(e, item.id)}
+                      aria-current={isActive ? 'location' : undefined}
+                      className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs font-bold whitespace-nowrap transition-colors ${
+                        isActive
+                          ? 'border-[#06143d] bg-[#06143d] text-white'
+                          : 'border-transparent text-[#334155] hover:border-[#dce3ec] hover:bg-[#f8fafc] hover:text-[#06143d]'
+                      }`}
+                    >
+                      <span className="inline-flex min-w-0 items-center gap-2">
+                        <Icon
+                          className={`h-3.5 w-3.5 shrink-0 ${
+                            isActive
+                              ? 'text-[#ff8f80]'
+                              : item.done
+                              ? 'text-[#0b7a4b]'
+                              : 'text-[#64748b]'
+                          }`}
+                          aria-hidden="true"
+                        />
+                        <span className="truncate">{item.label}</span>
+                      </span>
+                      {item.done && (
+                        <CheckCircle2
+                          className={`h-3.5 w-3.5 shrink-0 ${
+                            isActive ? 'text-emerald-300' : 'text-[#0b7a4b]'
+                          }`}
+                          aria-hidden="true"
+                        />
+                      )}
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+
+          <form
+            onSubmit={handleSubmit}
+            noValidate
+            className="space-y-5 rounded-2xl border border-[#dce3ec] bg-white p-5 shadow-xs sm:p-6"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e6ecf2] pb-3">
+              <h2 className="flex items-center gap-2 font-display text-lg font-extrabold text-[#06143d]">
+                <Building2 className="h-5 w-5 text-[#ff4d36]" aria-hidden="true" />
+                <span>
+                  {editingRecord
+                    ? `Editar propiedad ${editingRecord.rastreaReference}`
+                    : 'Alta directa de propiedad'}
+                </span>
+              </h2>
+              {editingRecord && (
+                <button
+                  type="button"
+                  onClick={resetForm}
+                  className="text-xs font-bold text-[#4f6278] hover:text-[#06143d]"
+                >
+                  Cancelar edición
+                </button>
+              )}
+            </div>
+
+            {/* Section: Captura e IA */}
+            <section
+              id="alta-captura"
+              data-testid="property-screenshot-importer"
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                const dropped = e.dataTransfer.files?.[0];
+                if (dropped) void handleScreenshotFile(dropped);
+              }}
+              className="scroll-mt-28 rounded-xl border border-[#bfdbfe] bg-[#eff6ff]/70 p-4"
+            >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-1.5 text-xs font-extrabold text-[#06143d]">
@@ -654,231 +802,286 @@ export function OwnerPropertiesView({
                 {analysisError}
               </p>
             )}
-          </div>
+          </section>
 
-          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <div>
-              <label htmlFor="own-op" className="block text-xs font-bold text-[#0f2342]">
-                Operación
-              </label>
-              <select
-                id="own-op"
-                value={draft.operation}
-                onChange={(e) =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    operation: e.target.value as ListingOperation,
-                  }))
-                }
-                className="mt-1 h-10 w-full rounded-lg border border-[#cbd5e1] bg-white px-3 text-sm text-[#06143d]"
-              >
-                <option value="Alquiler">Alquiler</option>
-                <option value="Venta">Venta</option>
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="own-type" className="block text-xs font-bold text-[#0f2342]">
-                Tipo de inmueble
-              </label>
-              <select
-                id="own-type"
-                value={draft.type}
-                onChange={(e) =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    type: e.target.value as PropertyType,
-                  }))
-                }
-                className="mt-1 h-10 w-full rounded-lg border border-[#cbd5e1] bg-white px-3 text-sm text-[#06143d]"
-              >
-                <option value="Piso">Piso</option>
-                <option value="Habitación">Habitación</option>
-                <option value="Estudio">Estudio</option>
-                <option value="Ático">Ático</option>
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="own-price" className="block text-xs font-bold text-[#0f2342]">
-                Precio (€) *
-              </label>
-              <input
-                id="own-price"
-                type="number"
-                min={50}
-                value={draft.price}
-                onChange={(e) => setDraft((prev) => ({ ...prev, price: e.target.value }))}
-                placeholder="Ej. 850"
-                className="mt-1 h-10 w-full rounded-lg border border-[#cbd5e1] px-3 text-sm text-[#06143d]"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="own-city" className="block text-xs font-bold text-[#0f2342]">
-                Localidad *
-              </label>
-              <input
-                id="own-city"
-                type="text"
-                value={draft.city}
-                onChange={(e) => setDraft((prev) => ({ ...prev, city: e.target.value }))}
-                placeholder="Ej. València"
-                className="mt-1 h-10 w-full rounded-lg border border-[#cbd5e1] px-3 text-sm text-[#06143d]"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="own-neighborhood" className="block text-xs font-bold text-[#0f2342]">
-                Barrio / zona *
-              </label>
-              <input
-                id="own-neighborhood"
-                type="text"
-                value={draft.neighborhood}
-                onChange={(e) =>
-                  setDraft((prev) => ({ ...prev, neighborhood: e.target.value }))
-                }
-                placeholder="Ej. Russafa"
-                className="mt-1 h-10 w-full rounded-lg border border-[#cbd5e1] px-3 text-sm text-[#06143d]"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="own-street" className="block text-xs font-bold text-[#0f2342]">
-                Calle (opcional)
-              </label>
-              <input
-                id="own-street"
-                type="text"
-                value={draft.street}
-                onChange={(e) => setDraft((prev) => ({ ...prev, street: e.target.value }))}
-                placeholder="Ej. Calle Sueca"
-                className="mt-1 h-10 w-full rounded-lg border border-[#cbd5e1] px-3 text-sm text-[#06143d]"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="own-area" className="block text-xs font-bold text-[#0f2342]">
-                Superficie (m²) *
-              </label>
-              <input
-                id="own-area"
-                type="number"
-                min={8}
-                value={draft.areaSqm}
-                onChange={(e) =>
-                  setDraft((prev) => ({ ...prev, areaSqm: e.target.value }))
-                }
-                placeholder="Ej. 78"
-                className="mt-1 h-10 w-full rounded-lg border border-[#cbd5e1] px-3 text-sm text-[#06143d]"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="own-rooms" className="block text-xs font-bold text-[#0f2342]">
-                Habitaciones *
-              </label>
-              <input
-                id="own-rooms"
-                type="number"
-                min={1}
-                value={draft.rooms}
-                onChange={(e) => setDraft((prev) => ({ ...prev, rooms: e.target.value }))}
-                className="mt-1 h-10 w-full rounded-lg border border-[#cbd5e1] px-3 text-sm text-[#06143d]"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="own-baths" className="block text-xs font-bold text-[#0f2342]">
-                Baños
-              </label>
-              <input
-                id="own-baths"
-                type="number"
-                min={1}
-                value={draft.bathrooms}
-                onChange={(e) =>
-                  setDraft((prev) => ({ ...prev, bathrooms: e.target.value }))
-                }
-                className="mt-1 h-10 w-full rounded-lg border border-[#cbd5e1] px-3 text-sm text-[#06143d]"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="own-contact-name" className="block text-xs font-bold text-[#0f2342]">
-                Nombre de contacto *
-              </label>
-              <input
-                id="own-contact-name"
-                type="text"
-                value={draft.advertiserName}
-                onChange={(e) =>
-                  setDraft((prev) => ({ ...prev, advertiserName: e.target.value }))
-                }
-                placeholder="Ej. Ana"
-                className="mt-1 h-10 w-full rounded-lg border border-[#cbd5e1] px-3 text-sm text-[#06143d]"
-              />
-            </div>
-
-            <div className="sm:col-span-2 lg:col-span-2">
-              <label htmlFor="own-phone" className="block text-xs font-bold text-[#0f2342]">
-                Teléfono / WhatsApp directo *
-              </label>
-              <input
-                id="own-phone"
-                type="tel"
-                value={draft.phoneFull}
-                onChange={(e) =>
-                  setDraft((prev) => ({ ...prev, phoneFull: e.target.value }))
-                }
-                placeholder="Ej. 612 345 678"
-                className="mt-1 h-10 w-full rounded-lg border border-[#cbd5e1] px-3 text-sm text-[#06143d]"
-              />
-            </div>
-          </div>
-
-          <div className="mt-4 flex flex-wrap gap-4 text-xs font-semibold text-[#0f2342]">
-            {[
-              { key: 'isFurnished' as const, label: 'Amueblado' },
-              { key: 'hasElevator' as const, label: 'Ascensor' },
-              { key: 'hasTerrace' as const, label: 'Terraza' },
-              { key: 'hasAirConditioning' as const, label: 'Aire acondicionado' },
-            ].map((feat) => (
-              <label key={feat.key} className="inline-flex cursor-pointer items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={draft[feat.key]}
+          {/* Section: Datos básicos */}
+          <section
+            id="alta-datos-basicos"
+            className="scroll-mt-28 space-y-3 rounded-xl border border-[#e2e8f0] bg-[#f8fafc]/60 p-4"
+          >
+            <h3 className="flex items-center gap-1.5 text-xs font-extrabold tracking-wide text-[#06143d] uppercase">
+              <Home className="h-4 w-4 text-[#ff4d36]" aria-hidden="true" />
+              <span>Datos básicos</span>
+            </h3>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div>
+                <label htmlFor="own-op" className="block text-xs font-bold text-[#0f2342]">
+                  Operación
+                </label>
+                <select
+                  id="own-op"
+                  value={draft.operation}
                   onChange={(e) =>
-                    setDraft((prev) => ({ ...prev, [feat.key]: e.target.checked }))
+                    setDraft((prev) => ({
+                      ...prev,
+                      operation: e.target.value as ListingOperation,
+                    }))
                   }
-                  className="h-4 w-4 rounded border-[#cbd5e1] accent-[#0f2342]"
-                />
-                <span>{feat.label}</span>
-              </label>
-            ))}
-          </div>
+                  className="mt-1 h-10 w-full rounded-lg border border-[#cbd5e1] bg-white px-3 text-sm text-[#06143d]"
+                >
+                  <option value="Alquiler">Alquiler</option>
+                  <option value="Venta">Venta</option>
+                </select>
+              </div>
 
-          <div className="mt-4">
-            <label htmlFor="own-desc" className="block text-xs font-bold text-[#0f2342]">
+              <div>
+                <label htmlFor="own-type" className="block text-xs font-bold text-[#0f2342]">
+                  Tipo de inmueble
+                </label>
+                <select
+                  id="own-type"
+                  value={draft.type}
+                  onChange={(e) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      type: e.target.value as PropertyType,
+                    }))
+                  }
+                  className="mt-1 h-10 w-full rounded-lg border border-[#cbd5e1] bg-white px-3 text-sm text-[#06143d]"
+                >
+                  <option value="Piso">Piso</option>
+                  <option value="Habitación">Habitación</option>
+                  <option value="Estudio">Estudio</option>
+                  <option value="Ático">Ático</option>
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="own-price" className="block text-xs font-bold text-[#0f2342]">
+                  Precio (€) *
+                </label>
+                <input
+                  id="own-price"
+                  type="number"
+                  min={50}
+                  value={draft.price}
+                  onChange={(e) => setDraft((prev) => ({ ...prev, price: e.target.value }))}
+                  placeholder="Ej. 850"
+                  className="mt-1 h-10 w-full rounded-lg border border-[#cbd5e1] bg-white px-3 text-sm text-[#06143d]"
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* Section: Ubicación */}
+          <section
+            id="alta-ubicacion"
+            className="scroll-mt-28 space-y-3 rounded-xl border border-[#e2e8f0] bg-[#f8fafc]/60 p-4"
+          >
+            <h3 className="flex items-center gap-1.5 text-xs font-extrabold tracking-wide text-[#06143d] uppercase">
+              <MapPin className="h-4 w-4 text-[#ff4d36]" aria-hidden="true" />
+              <span>Ubicación</span>
+            </h3>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div>
+                <label htmlFor="own-city" className="block text-xs font-bold text-[#0f2342]">
+                  Localidad *
+                </label>
+                <input
+                  id="own-city"
+                  type="text"
+                  value={draft.city}
+                  onChange={(e) => setDraft((prev) => ({ ...prev, city: e.target.value }))}
+                  placeholder="Ej. València"
+                  className="mt-1 h-10 w-full rounded-lg border border-[#cbd5e1] bg-white px-3 text-sm text-[#06143d]"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="own-neighborhood" className="block text-xs font-bold text-[#0f2342]">
+                  Barrio / zona *
+                </label>
+                <input
+                  id="own-neighborhood"
+                  type="text"
+                  value={draft.neighborhood}
+                  onChange={(e) =>
+                    setDraft((prev) => ({ ...prev, neighborhood: e.target.value }))
+                  }
+                  placeholder="Ej. Russafa"
+                  className="mt-1 h-10 w-full rounded-lg border border-[#cbd5e1] bg-white px-3 text-sm text-[#06143d]"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="own-street" className="block text-xs font-bold text-[#0f2342]">
+                  Calle (opcional)
+                </label>
+                <input
+                  id="own-street"
+                  type="text"
+                  value={draft.street}
+                  onChange={(e) => setDraft((prev) => ({ ...prev, street: e.target.value }))}
+                  placeholder="Ej. Calle Sueca"
+                  className="mt-1 h-10 w-full rounded-lg border border-[#cbd5e1] bg-white px-3 text-sm text-[#06143d]"
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* Section: Características */}
+          <section
+            id="alta-caracteristicas"
+            className="scroll-mt-28 space-y-3 rounded-xl border border-[#e2e8f0] bg-[#f8fafc]/60 p-4"
+          >
+            <h3 className="flex items-center gap-1.5 text-xs font-extrabold tracking-wide text-[#06143d] uppercase">
+              <SlidersHorizontal className="h-4 w-4 text-[#ff4d36]" aria-hidden="true" />
+              <span>Características y extras</span>
+            </h3>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div>
+                <label htmlFor="own-area" className="block text-xs font-bold text-[#0f2342]">
+                  Superficie (m²) *
+                </label>
+                <input
+                  id="own-area"
+                  type="number"
+                  min={8}
+                  value={draft.areaSqm}
+                  onChange={(e) =>
+                    setDraft((prev) => ({ ...prev, areaSqm: e.target.value }))
+                  }
+                  placeholder="Ej. 78"
+                  className="mt-1 h-10 w-full rounded-lg border border-[#cbd5e1] bg-white px-3 text-sm text-[#06143d]"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="own-rooms" className="block text-xs font-bold text-[#0f2342]">
+                  Habitaciones *
+                </label>
+                <input
+                  id="own-rooms"
+                  type="number"
+                  min={1}
+                  value={draft.rooms}
+                  onChange={(e) => setDraft((prev) => ({ ...prev, rooms: e.target.value }))}
+                  className="mt-1 h-10 w-full rounded-lg border border-[#cbd5e1] bg-white px-3 text-sm text-[#06143d]"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="own-baths" className="block text-xs font-bold text-[#0f2342]">
+                  Baños
+                </label>
+                <input
+                  id="own-baths"
+                  type="number"
+                  min={1}
+                  value={draft.bathrooms}
+                  onChange={(e) =>
+                    setDraft((prev) => ({ ...prev, bathrooms: e.target.value }))
+                  }
+                  className="mt-1 h-10 w-full rounded-lg border border-[#cbd5e1] bg-white px-3 text-sm text-[#06143d]"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-4 pt-1 text-xs font-semibold text-[#0f2342]">
+              {[
+                { key: 'isFurnished' as const, label: 'Amueblado' },
+                { key: 'hasElevator' as const, label: 'Ascensor' },
+                { key: 'hasTerrace' as const, label: 'Terraza' },
+                { key: 'hasAirConditioning' as const, label: 'Aire acondicionado' },
+              ].map((feat) => (
+                <label key={feat.key} className="inline-flex cursor-pointer items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={draft[feat.key]}
+                    onChange={(e) =>
+                      setDraft((prev) => ({ ...prev, [feat.key]: e.target.checked }))
+                    }
+                    className="h-4 w-4 rounded border-[#cbd5e1] accent-[#0f2342]"
+                  />
+                  <span>{feat.label}</span>
+                </label>
+              ))}
+            </div>
+          </section>
+
+          {/* Section: Contacto */}
+          <section
+            id="alta-contacto"
+            className="scroll-mt-28 space-y-3 rounded-xl border border-[#e2e8f0] bg-[#f8fafc]/60 p-4"
+          >
+            <h3 className="flex items-center gap-1.5 text-xs font-extrabold tracking-wide text-[#06143d] uppercase">
+              <Phone className="h-4 w-4 text-[#ff4d36]" aria-hidden="true" />
+              <span>Contacto directo</span>
+            </h3>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div>
+                <label htmlFor="own-contact-name" className="block text-xs font-bold text-[#0f2342]">
+                  Nombre de contacto *
+                </label>
+                <input
+                  id="own-contact-name"
+                  type="text"
+                  value={draft.advertiserName}
+                  onChange={(e) =>
+                    setDraft((prev) => ({ ...prev, advertiserName: e.target.value }))
+                  }
+                  placeholder="Ej. Ana"
+                  className="mt-1 h-10 w-full rounded-lg border border-[#cbd5e1] bg-white px-3 text-sm text-[#06143d]"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label htmlFor="own-phone" className="block text-xs font-bold text-[#0f2342]">
+                  Teléfono / WhatsApp directo *
+                </label>
+                <input
+                  id="own-phone"
+                  type="tel"
+                  value={draft.phoneFull}
+                  onChange={(e) =>
+                    setDraft((prev) => ({ ...prev, phoneFull: e.target.value }))
+                  }
+                  placeholder="Ej. 612 345 678"
+                  className="mt-1 h-10 w-full rounded-lg border border-[#cbd5e1] bg-white px-3 text-sm text-[#06143d]"
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* Section: Descripción */}
+          <section
+            id="alta-descripcion"
+            className="scroll-mt-28 space-y-2 rounded-xl border border-[#e2e8f0] bg-[#f8fafc]/60 p-4"
+          >
+            <h3 className="flex items-center gap-1.5 text-xs font-extrabold tracking-wide text-[#06143d] uppercase">
+              <FileText className="h-4 w-4 text-[#ff4d36]" aria-hidden="true" />
+              <span>Descripción y condiciones básicas</span>
+            </h3>
+            <label htmlFor="own-desc" className="sr-only">
               Descripción y condiciones básicas
             </label>
             <textarea
               id="own-desc"
-              rows={3}
+              rows={4}
               value={draft.description}
               onChange={(e) =>
                 setDraft((prev) => ({ ...prev, description: e.target.value }))
               }
               placeholder="Ej. Luminoso piso recién pintado, estancia mínima 1 año, fianza 1 mes, se admiten visitas esta semana."
-              className="mt-1 w-full rounded-lg border border-[#cbd5e1] px-3 py-2 text-sm text-[#06143d]"
+              className="w-full rounded-lg border border-[#cbd5e1] bg-white px-3 py-2 text-sm text-[#06143d]"
             />
-          </div>
+          </section>
 
-          {/* Step 2: Property photos upload */}
-          <div
+          {/* Section: Fotos del inmueble */}
+          <section
+            id="alta-fotos"
             data-testid="property-photos-uploader"
-            className="mt-4 rounded-xl border border-[#dce3ec] bg-[#f8fafc] p-4"
+            className="scroll-mt-28 rounded-xl border border-[#dce3ec] bg-[#f8fafc] p-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -972,73 +1175,80 @@ export function OwnerPropertiesView({
                 ))}
               </div>
             )}
-          </div>
+          </section>
 
-          <label className="mt-4 flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-[#4f6278]">
-            <input
-              type="checkbox"
-              checked={draft.confirmParticular}
-              onChange={(e) =>
-                setDraft((prev) => ({ ...prev, confirmParticular: e.target.checked }))
-              }
-              className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#cbd5e1] accent-[#0b7a4b]"
-            />
-            <span>
-              Confirmo que soy el propietario particular o gestor directo sin comisión de
-              agencia y autorizo que esta ficha se unifique con el listado público de
-              RastreaPisos.
-            </span>
-          </label>
-
-          {error && (
-            <p
-              role="alert"
-              className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800"
-            >
-              {error}
-            </p>
-          )}
-
-          <div className="mt-5 flex flex-wrap gap-3">
-            <button
-              type="submit"
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#0b7a4b] px-5 text-sm font-extrabold text-white transition-colors hover:bg-[#09623d]"
-            >
-              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+          {/* Section: Confirmación y publicación */}
+          <section
+            id="alta-confirmar"
+            className="scroll-mt-28 space-y-4 rounded-xl border border-[#e2e8f0] bg-white p-4"
+          >
+            <label className="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-[#4f6278]">
+              <input
+                type="checkbox"
+                checked={draft.confirmParticular}
+                onChange={(e) =>
+                  setDraft((prev) => ({ ...prev, confirmParticular: e.target.checked }))
+                }
+                className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#cbd5e1] accent-[#0b7a4b]"
+              />
               <span>
-                {editingRecord ? 'Guardar cambios' : 'Publicar anuncio'}
+                Confirmo que soy el propietario particular o gestor directo sin comisión de
+                agencia y autorizo que esta ficha se unifique con el listado público de
+                RastreaPisos.
               </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const nextDraft: MyAdDraftItem = {
-                  id: `draft_${Date.now()}`,
-                  title: `${draft.type} en ${draft.neighborhood || draft.city || 'sin ubicación'}`,
-                  city: draft.city || '',
-                  neighborhood: draft.neighborhood || '',
-                  price: Number(draft.price) || 0,
-                  operation: draft.operation || 'Alquiler',
-                  propertyType: draft.type || 'Piso',
-                  savedAt: new Date().toISOString(),
-                };
-                saveDrafts([nextDraft, ...adDrafts]);
-                setFeedback('Borrador guardado en Mis anuncios › Borradores.');
-                setShowForm(false);
-              }}
-              className="inline-flex h-11 items-center justify-center rounded-xl border border-[#cfd6df] bg-white px-4 text-xs font-extrabold text-[#0f2342] hover:bg-[#f8fafc]"
-            >
-              <span>Guardar borrador</span>
-            </button>
-            <button
-              type="button"
-              onClick={resetForm}
-              className="inline-flex h-11 items-center justify-center rounded-xl border border-[#dce3ec] bg-white px-4 text-xs font-bold text-[#4f6278] hover:text-[#06143d]"
-            >
-              Limpiar formulario
-            </button>
-          </div>
+            </label>
+
+            {error && (
+              <p
+                role="alert"
+                className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800"
+              >
+                {error}
+              </p>
+            )}
+
+            <div className="flex flex-wrap gap-3">
+              <button
+                type="submit"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#0b7a4b] px-5 text-sm font-extrabold text-white transition-colors hover:bg-[#09623d]"
+              >
+                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                <span>
+                  {editingRecord ? 'Guardar cambios' : 'Publicar anuncio'}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const nextDraft: MyAdDraftItem = {
+                    id: `draft_${Date.now()}`,
+                    title: `${draft.type} en ${draft.neighborhood || draft.city || 'sin ubicación'}`,
+                    city: draft.city || '',
+                    neighborhood: draft.neighborhood || '',
+                    price: Number(draft.price) || 0,
+                    operation: draft.operation || 'Alquiler',
+                    propertyType: draft.type || 'Piso',
+                    savedAt: new Date().toISOString(),
+                  };
+                  saveDrafts([nextDraft, ...adDrafts]);
+                  setFeedback('Borrador guardado en Mis anuncios › Borradores.');
+                  setShowForm(false);
+                }}
+                className="inline-flex h-11 items-center justify-center rounded-xl border border-[#cfd6df] bg-white px-4 text-xs font-extrabold text-[#0f2342] hover:bg-[#f8fafc]"
+              >
+                <span>Guardar borrador</span>
+              </button>
+              <button
+                type="button"
+                onClick={resetForm}
+                className="inline-flex h-11 items-center justify-center rounded-xl border border-[#dce3ec] bg-white px-4 text-xs font-bold text-[#4f6278] hover:text-[#06143d]"
+              >
+                Limpiar formulario
+              </button>
+            </div>
+          </section>
         </form>
+        </div>
       )}
 
       {/* Mis anuncios dashboard (Publicados / No publicados / Borradores + utilidades) */}

@@ -181,6 +181,12 @@ import { PublishFreeFlowView } from './components/PublishFreeFlowView';
 import { NeighborhoodExplorerView } from './components/NeighborhoodExplorerView';
 import { AgencyDelegateView } from './components/AgencyDelegateView';
 import { AgencyMicrositeView } from './components/AgencyMicrositeView';
+import { ExtendedTourModal } from './components/ExtendedTourModal';
+import {
+  type ExtendedTourDefinition,
+  MAP_DRAW_TOUR_ID,
+  findExtendedTourById,
+} from './lib/extendedTours';
 import { AgencyMicrositePanel } from './components/AgencyMicrositePanel';
 import { RecommendedAgencyBanner } from './components/RecommendedAgencyBanner';
 import {
@@ -642,6 +648,8 @@ export default function App() {
   const [valuationPrefill, setValuationPrefill] =
     useState<ValuationPrefillPayload | null>(null);
   const [openMapDrawMode, setOpenMapDrawMode] = useState<boolean>(false);
+  const [activeExtendedTour, setActiveExtendedTour] =
+    useState<ExtendedTourDefinition | null>(null);
 
   // Filter states: draft updates inside sidebar, applied updates listing on "APLICAR FILTROS"
   const [draftFilters, setDraftFilters] = useState<FilterState>(DEFAULT_FILTERS);
@@ -6295,23 +6303,6 @@ export default function App() {
     effectiveIsAdmin || accountData?.profile.role === 'inmobiliaria'
   );
 
-  if (activeMicrosite) {
-    return (
-      <AgencyMicrositeView
-        agency={activeMicrosite}
-        initialPageSlug={activeMicrositeRoute?.pageSlug || null}
-        canManageMicrosite={canManageMicrosite}
-        onUpdateAgency={handleUpdateAgencyMicrosite}
-        onNavigatePage={(pageSlug) => openAgencyMicrosite(activeMicrosite.slug, pageSlug)}
-        onBackToRastreaPisos={closeAgencyMicrosite}
-        onOpenPanel={() => {
-          closeAgencyMicrosite();
-          setCurrentView('microsite-panel');
-        }}
-      />
-    );
-  }
-
   return (
     <div className="min-h-screen bg-[#eceff4] text-[#0f2342]">
       <Header
@@ -6381,6 +6372,9 @@ export default function App() {
           ).filter((t) => t.status !== 'resuelto').length,
         }}
         onNavigate={(view) => {
+          if (activeMicrosite) {
+            closeAgencyMicrosite();
+          }
           setCurrentView(view);
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
@@ -6394,6 +6388,9 @@ export default function App() {
         rasAvailable={rasSummary.availableRas}
         onOpenCart={() => setCartDrawerOpen(true)}
         onOpenRentalGuides={() => {
+          if (activeMicrosite) {
+            closeAgencyMicrosite();
+          }
           setCurrentView('guias');
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
@@ -6527,6 +6524,22 @@ export default function App() {
         }
       />
 
+      {activeMicrosite ? (
+        <AgencyMicrositeView
+          agency={activeMicrosite}
+          hasHostHeader
+          initialPageSlug={activeMicrositeRoute?.pageSlug || null}
+          canManageMicrosite={canManageMicrosite}
+          onUpdateAgency={handleUpdateAgencyMicrosite}
+          onNavigatePage={(pageSlug) => openAgencyMicrosite(activeMicrosite.slug, pageSlug)}
+          onBackToRastreaPisos={closeAgencyMicrosite}
+          onOpenPanel={() => {
+            closeAgencyMicrosite();
+            setCurrentView('microsite-panel');
+          }}
+        />
+      ) : (
+        <>
       {isFreemiumRestricted && (
         <PromoCountdownBar
           offer={promoOffer}
@@ -6798,6 +6811,8 @@ export default function App() {
             freeWelcomeAvailable={canClaimFreeWelcome}
             canAccessVerifier={canAccessVerifier}
             canAccessCrm={canAccessCrm}
+            isAgency={accountData?.profile.role === 'inmobiliaria'}
+            isAdmin={effectiveIsAdmin}
             unlockCredits={unlockCredits}
             creditsEnabled={creditsEnabled}
             prices={tourPrices}
@@ -6809,6 +6824,19 @@ export default function App() {
             onLaunchTour={(section, fullMode, stepIndex) =>
               openTourFor(section, Boolean(fullMode), stepIndex ?? 0)
             }
+            onOpenExtendedTour={(tour) => {
+              if (tour.appView) {
+                setOpenMapDrawMode(Boolean(tour.openMapDraw));
+                if (tour.openMapDraw) setCatalogDisplayMode('map');
+                setCurrentView(tour.appView);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }
+              setActiveExtendedTour(tour);
+            }}
+            onOpenMicrositeTour={(slug, pageSlug) => {
+              setActiveExtendedTour(null);
+              openAgencyMicrosite(slug, pageSlug);
+            }}
             onOpenAppFaq={() => {
               setCurrentView('faq-app');
               window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -7090,7 +7118,10 @@ export default function App() {
             onOpenRoutePlanner={handleOpenGeneralRoutePlanner}
             onSubmitNaturalSearch={handleSubmitNaturalSearch}
             onOpenMapWithDraw={handleOpenMapWithDraw}
-            onSearchNearby={handleSearchNearbyFromHome}
+            onSearchNearby={() => {
+              handleSearchNearbyFromHome();
+              handleRequestNearby(DEFAULT_NEARBY_RADIUS_KM);
+            }}
             onSearchByRefOrPhone={handleSearchByRefOrPhoneFromHome}
           />
         ) : currentView === 'valora-tu-casa' ? (
@@ -8180,6 +8211,10 @@ export default function App() {
                     setOpenMapDrawMode(false);
                     setCatalogDisplayMode('list');
                   }}
+                  onOpenDrawTour={() => {
+                    const tour = findExtendedTourById(MAP_DRAW_TOUR_ID);
+                    if (tour) setActiveExtendedTour(tour);
+                  }}
                 />
               ) : visibleListings.length === 0 ? (
                 <div className="rounded-xl border border-[#dce3ec] bg-white p-10 text-center">
@@ -8719,6 +8754,8 @@ export default function App() {
           </div>
         )}
       </main>
+        </>
+      )}
 
       {/* Entra en RASTREA PISOS / Crea tu cuenta Modal matching both screenshots */}
       <AuthModal
@@ -9293,6 +9330,22 @@ export default function App() {
         }}
       />
 
+      <ExtendedTourModal
+        tour={activeExtendedTour}
+        onClose={() => setActiveExtendedTour(null)}
+        actionLabel={
+          activeExtendedTour?.category === 'agency_microsite'
+            ? 'Abrir sección en INVERSIMEDIA'
+            : undefined
+        }
+        onAction={(tour) => {
+          if (tour.category === 'agency_microsite') {
+            setActiveExtendedTour(null);
+            openAgencyMicrosite('inversimedia', tour.micrositePageSlug);
+          }
+        }}
+      />
+
       {/* Floating comic magnifying glass assistant (Lupita) — visible by default, toggleable by Admin */}
       {lupaAiEnabled && (
         <LupaAssistant
@@ -9304,6 +9357,7 @@ export default function App() {
             filteredCount: visibleListings.length,
           }}
           hidden={
+            Boolean(activeMicrosite) ||
             cartDrawerOpen ||
             checkoutModalOpen ||
             authModalOpen ||

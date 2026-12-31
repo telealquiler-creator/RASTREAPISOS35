@@ -67,6 +67,11 @@ import {
   countTourStepsById,
   filterTourSteps,
 } from '../lib/guidedToursSearch';
+import {
+  type ExtendedTourDefinition,
+  getVisibleAgencyMicrositeTours,
+  getVisiblePlatformExtendedTours,
+} from '../lib/extendedTours';
 
 export interface GuidedToursViewProps {
   plan?: TourPlanContext;
@@ -75,12 +80,16 @@ export interface GuidedToursViewProps {
   freeWelcomeAvailable?: boolean;
   canAccessVerifier?: boolean;
   canAccessCrm?: boolean;
+  isAgency?: boolean;
+  isAdmin?: boolean;
   unlockCredits?: number;
   creditsEnabled?: boolean;
   prices?: Partial<TourPrices>;
   listLayout?: 'list' | 'list2' | 'map';
   onBackToSearch: () => void;
   onLaunchTour: (section: TourId, fullMode?: boolean, stepIndex?: number) => void;
+  onOpenExtendedTour?: (tour: ExtendedTourDefinition) => void;
+  onOpenMicrositeTour?: (agencySlug: string, pageSlug?: string) => void;
   onOpenAppFaq: () => void;
 }
 
@@ -120,12 +129,16 @@ export function GuidedToursView({
   freeWelcomeAvailable = false,
   canAccessVerifier = false,
   canAccessCrm = false,
+  isAgency = false,
+  isAdmin = false,
   unlockCredits = 0,
   creditsEnabled = false,
   prices,
   listLayout = 'list',
   onBackToSearch,
   onLaunchTour,
+  onOpenExtendedTour,
+  onOpenMicrositeTour,
   onOpenAppFaq,
 }: GuidedToursViewProps) {
   const effectiveRole: TourRoleContext = useMemo(
@@ -1130,6 +1143,122 @@ export function GuidedToursView({
           })}
         </div>
       </div>
+
+      {/* Extra platform tours (public web sections + map draw; internal panel tour ONLY for Inmobiliaria/Admin) */}
+      {(() => {
+        const visibleExtraPlatform = getVisiblePlatformExtendedTours({
+          isAuthenticated,
+          isAdmin: isAdmin || effectiveRole === 'admin',
+          isAgency,
+          isFreemium: effectiveRole === 'guest' || effectiveRole === 'freemium',
+        });
+        const publicMicrositeTours = getVisibleAgencyMicrositeTours();
+        return (
+          <div className="space-y-6 pt-2">
+            <div className="space-y-3" data-testid="extended-platform-tours-section">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-display text-lg font-extrabold text-[#06143d]">
+                    Dibujar zona y secciones de la web
+                  </h2>
+                  <p className="text-xs text-[#4f6278]">
+                    Guías paso a paso para dibujar polígonos en el mapa y usar cada sección pública de RastreaPisos.
+                  </p>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+                {visibleExtraPlatform.map((t) => (
+                  <div
+                    key={t.id}
+                    data-testid={`extended-tour-card-${t.id}`}
+                    className="flex flex-col rounded-xl border border-[#dce3ec] bg-white p-4 shadow-xs transition-shadow hover:shadow-md"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0f2342] text-white">
+                        <Compass className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <span className="inline-flex items-center rounded-md border border-[#dce3ec] bg-[#f8fafc] px-2 py-0.5 text-[11px] font-bold text-[#4f6278]">
+                        {t.steps.length} {t.steps.length === 1 ? 'paso' : 'pasos'}
+                      </span>
+                    </div>
+                    <h3 className="mt-2.5 font-display text-sm font-extrabold text-[#06143d]">
+                      {t.label}
+                    </h3>
+                    <p className="mt-1 flex-1 text-xs leading-relaxed text-[#4f6278]">
+                      {t.description}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => onOpenExtendedTour?.(t)}
+                      className="mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-[#0f2342] px-3 text-xs font-extrabold text-white transition-colors hover:bg-[#ff4d36]"
+                    >
+                      <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                      <span>Abrir recorrido</span>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-3" data-testid="agency-microsite-tours-section">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-display text-lg font-extrabold text-[#06143d]">
+                    Recorridos públicos del microsite de agencia (INVERSIMEDIA)
+                  </h2>
+                  <p className="text-xs text-[#4f6278]">
+                    Una guía rápida para cada una de las 14 secciones públicas de la web de la agencia (sin opciones internas).
+                  </p>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {publicMicrositeTours.map((t) => (
+                  <div
+                    key={t.id}
+                    data-testid={`microsite-tour-card-${t.micrositePageSlug}`}
+                    className="flex flex-col rounded-xl border border-[#e5dfd2] bg-[#fffdf8] p-4 shadow-xs transition-shadow hover:shadow-md"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#111111] text-[#d4ad51]">
+                        <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      </span>
+                      <span className="text-[11px] font-bold text-[#64748b]">
+                        {t.steps.length} {t.steps.length === 1 ? 'paso' : 'pasos'}
+                      </span>
+                    </div>
+                    <h3 className="mt-2 font-display text-sm font-extrabold text-[#06143d]">
+                      {t.label}
+                    </h3>
+                    <p className="mt-1 flex-1 text-xs leading-relaxed text-[#4f6278]">
+                      {t.description}
+                    </p>
+                    <div className="mt-3 flex gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => onOpenExtendedTour?.(t)}
+                        className="inline-flex h-8 flex-1 items-center justify-center gap-1 rounded-lg border border-[#cbd5e1] bg-white px-2 text-[11px] font-bold text-[#0f2342] hover:bg-[#f4f7fb]"
+                      >
+                        <span>Ver pasos</span>
+                      </button>
+                      {onOpenMicrositeTour && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onOpenMicrositeTour('inversimedia', t.micrositePageSlug)
+                          }
+                          className="inline-flex h-8 flex-1 items-center justify-center gap-1 rounded-lg bg-[#111111] px-2 text-[11px] font-extrabold text-[#f5d07a] hover:opacity-90"
+                        >
+                          <span>Ir a la web</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </section>
   );
 }

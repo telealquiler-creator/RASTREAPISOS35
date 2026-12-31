@@ -1830,6 +1830,10 @@ Contexto actual: ${filteredCount} anuncios visibles de ${totalListings} totales.
       return;
     }
 
+    const legalAccepted = Boolean(req.body?.legalAccepted);
+    const cookiesAccepted = Boolean(req.body?.cookiesAccepted);
+    const alertsOptIn = Boolean(req.body?.alertsOptIn);
+
     const composedBody = [
       message,
       '',
@@ -1838,6 +1842,9 @@ Contexto actual: ${filteredCount} anuncios visibles de ${totalListings} totales.
       `Teléfono: ${phone || 'No indicado'}`,
       `Email: ${email || 'No indicado'}`,
       propertyRef ? `Referencia: ${propertyRef}` : '',
+      legalAccepted ? 'Privacidad y Aviso Legal: Aceptado' : '',
+      cookiesAccepted ? 'Política de Cookies: Aceptada' : '',
+      alertsOptIn ? 'Alertas de inmuebles similares: Sí' : '',
       `Origen: rastreapisos.com/${agencySlug || 'inversimedia'}`,
     ]
       .filter(Boolean)

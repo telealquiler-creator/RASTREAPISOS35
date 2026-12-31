@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowLeft, Briefcase, CheckCircle2, ShieldCheck } from 'lucide-react';
 import type { PropertyType } from '../types';
+import { InversimediaLogo } from './InversimediaLogo';
 
 interface AgencyDelegateViewProps {
   onBackHome: () => void;
@@ -121,10 +122,10 @@ export function AgencyDelegateView({
               <p className="text-[11px] font-bold tracking-wide text-[#D4AD51] uppercase">
                 Agencia recomendada · Valencia
               </p>
-              <p className="mt-1 font-editorial-serif text-lg font-semibold">
-                INVERSIMEDIA
-              </p>
-              <p className="mt-1 text-xs leading-relaxed text-white/75">
+              <div className="mt-2">
+                <InversimediaLogo variant="badge" />
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-white/75">
                 Equipo local con cartera seleccionada, valoración gratuita y atención directa en inversimedia@gmail.com.
               </p>
               <button

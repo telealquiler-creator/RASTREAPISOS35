@@ -406,17 +406,21 @@ export function LupaAssistant({
     try {
       const rec = new Ctor();
       rec.lang = 'es-ES';
-      rec.interimResults = false;
+      rec.interimResults = true;
       rec.maxAlternatives = 1;
       recognitionRef.current = rec;
       setVoiceNote('Escuchando… di por ejemplo «habitaciones hasta 500 euros».');
       setIsListening(true);
       rec.onresult = (event) => {
-        const transcript = event.results?.[0]?.[0]?.transcript?.trim() || '';
-        setIsListening(false);
+        const parts: string[] = [];
+        for (let i = 0; i < event.results.length; i++) {
+          const chunk = event.results[i]?.[0]?.transcript?.trim();
+          if (chunk) parts.push(chunk);
+        }
+        const transcript = parts.join(' ').trim();
         if (transcript) {
-          setVoiceNote(null);
-          void handleSend(transcript);
+          setInput(transcript);
+          setVoiceNote(`Reconocido: «${transcript}». Revísalo y pulsa enviar.`);
         } else {
           setVoiceNote('No te he oído bien. Pulsa el micro y prueba otra vez.');
         }
@@ -431,6 +435,9 @@ export function LupaAssistant({
       };
       rec.onend = () => {
         setIsListening(false);
+        window.setTimeout(() => {
+          inputRef.current?.focus();
+        }, 0);
       };
       rec.start();
     } catch {

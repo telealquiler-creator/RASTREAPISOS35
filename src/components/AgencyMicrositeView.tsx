@@ -7,7 +7,9 @@ import {
   Bath,
   BedDouble,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
+  Compass,
   ExternalLink,
   Mail,
   MapPin,
@@ -52,6 +54,15 @@ import { AgencyMicrositeMortgageSection } from './AgencyMicrositeMortgageSection
 import { AgencyMicrositeReviewsSection } from './AgencyMicrositeReviewsSection';
 import { AgencyMicrositeInheritanceSection } from './AgencyMicrositeInheritanceSection';
 import { AgencyMicrositeWhistleblowerSection } from './AgencyMicrositeWhistleblowerSection';
+import { InversimediaLogo } from './InversimediaLogo';
+import { LanguageSwitcher } from './LanguageSwitcher';
+import { ExtendedTourModal } from './ExtendedTourModal';
+import { AgencyPropertyDetailPage } from './AgencyPropertyDetailPage';
+import {
+  type ExtendedTourDefinition,
+  findAgencyMicrositeTourByPage,
+  getVisibleAgencyMicrositeTours,
+} from '../lib/extendedTours';
 
 const ROOMS_OPTIONS = [
   '1 habitación',
@@ -116,6 +127,8 @@ type BuiltInPageSlug =
 
 interface AgencyMicrositeViewProps {
   agency: AgencyMicrositeConfig;
+  /** When true, the RastreaPisos header is rendered directly above the microsite header. */
+  hasHostHeader?: boolean;
   initialPageSlug?: string | null;
   canManageMicrosite?: boolean;
   onUpdateAgency: (updated: AgencyMicrositeConfig) => void;
@@ -219,6 +232,7 @@ function AgencyLeafletMap({
 
 export function AgencyMicrositeView({
   agency,
+  hasHostHeader = false,
   initialPageSlug,
   canManageMicrosite = false,
   onUpdateAgency,
@@ -228,6 +242,60 @@ export function AgencyMicrositeView({
 }: AgencyMicrositeViewProps) {
   const [activePage, setActivePage] = useState<string>(initialPageSlug || 'inicio');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  const moreMenuRef = useRef<HTMLDivElement | null>(null);
+  const [activeTour, setActiveTour] = useState<ExtendedTourDefinition | null>(null);
+  const micrositePublicTours = useMemo(() => getVisibleAgencyMicrositeTours(), []);
+
+  useEffect(() => {
+    if (!moreMenuOpen) return;
+    const onOutside = (e: MouseEvent) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target as Node)) {
+        setMoreMenuOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMoreMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onOutside);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onOutside);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [moreMenuOpen]);
+  const microHeaderRef = useRef<HTMLElement | null>(null);
+  const [hostHeaderHeight, setHostHeaderHeight] = useState(hasHostHeader ? 101 : 0);
+  const [microHeaderHeight, setMicroHeaderHeight] = useState(95);
+
+  useEffect(() => {
+    if (!hasHostHeader) {
+      setHostHeaderHeight(0);
+      return;
+    }
+    const hostEl = document.querySelector<HTMLElement>('[data-host-sticky-header="true"]');
+    const microEl = microHeaderRef.current;
+    const measure = () => {
+      if (hostEl) {
+        setHostHeaderHeight(Math.round(hostEl.getBoundingClientRect().height));
+      }
+      if (microEl) {
+        setMicroHeaderHeight(Math.round(microEl.getBoundingClientRect().height));
+      }
+    };
+    measure();
+    const observer =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    if (observer) {
+      if (hostEl) observer.observe(hostEl);
+      if (microEl) observer.observe(microEl);
+    }
+    window.addEventListener('resize', measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [hasHostHeader]);
 
   // Filter state (mirrors RastreaPisos + extra microsite filters)
   const [filters, setFilters] = useState<AgencyPropertyFilter>(EMPTY_FILTER);
@@ -617,15 +685,54 @@ export function AgencyMicrositeView({
       onClick: () => navigateTo('blog'),
       active: resolvedPage === 'blog',
     },
+  ];
+
+  const moreMenuItems: Array<{ label: string; onClick: () => void; active: boolean }> = [
     ...agency.customPages
       .filter((p) => p.published)
-      .slice(0, 2)
       .map((p) => ({
         label: p.navLabel,
-        onClick: () => navigateTo(p.slug),
+        onClick: () => {
+          setMoreMenuOpen(false);
+          navigateTo(p.slug);
+        },
         active: resolvedPage === p.slug,
       })),
+    {
+      label: 'Calculadora hipoteca',
+      onClick: () => {
+        setMoreMenuOpen(false);
+        navigateTo('hipoteca');
+      },
+      active: resolvedPage === 'hipoteca',
+    },
+    {
+      label: 'Herencias',
+      onClick: () => {
+        setMoreMenuOpen(false);
+        navigateTo('herencias');
+      },
+      active: resolvedPage === 'herencias',
+    },
+    {
+      label: 'Reseñas',
+      onClick: () => {
+        setMoreMenuOpen(false);
+        navigateTo('resenas');
+      },
+      active: resolvedPage === 'resenas',
+    },
+    {
+      label: 'Canal de denuncias',
+      onClick: () => {
+        setMoreMenuOpen(false);
+        navigateTo('canal-de-denuncias');
+      },
+      active: resolvedPage === 'canal-de-denuncias',
+    },
   ];
+  const isMoreActive = moreMenuItems.some((item) => item.active);
+  const currentSectionTour = findAgencyMicrositeTourByPage(resolvedPage);
 
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
     agency.officeAddress || agency.city
@@ -642,8 +749,14 @@ export function AgencyMicrositeView({
     >
       {/* Top sticky obsidian navigation bar */}
       <header
-        className="sticky top-0 z-40 border-b border-white/10"
-        style={{ backgroundColor: agency.colors.primaryDark }}
+        ref={microHeaderRef}
+        className={`sticky border-b border-white/10 ${
+          hasHostHeader ? 'z-20' : 'top-0 z-40'
+        }`}
+        style={{
+          backgroundColor: agency.colors.primaryDark,
+          top: hasHostHeader ? hostHeaderHeight : undefined,
+        }}
       >
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
           {/* Brand */}
@@ -652,24 +765,30 @@ export function AgencyMicrositeView({
             onClick={() => navigateTo('inicio')}
             className="flex shrink-0 items-center gap-2.5 text-left"
           >
-            <span
-              className="flex h-8 w-8 items-center justify-center rounded font-editorial-serif text-sm font-bold"
-              style={{
-                backgroundColor: agency.colors.accent,
-                color: agency.colors.accentText,
-              }}
-            >
-              {agency.monogram}
-            </span>
-            <span className="font-editorial-serif text-base font-semibold tracking-wider text-white uppercase sm:text-lg">
-              {agency.name}
-            </span>
+            {agency.slug.toLowerCase() === 'inversimedia' ? (
+              <InversimediaLogo variant="badge" className="px-2 py-1" />
+            ) : (
+              <>
+                <span
+                  className="flex h-8 w-8 items-center justify-center rounded font-editorial-serif text-sm font-bold"
+                  style={{
+                    backgroundColor: agency.colors.accent,
+                    color: agency.colors.accentText,
+                  }}
+                >
+                  {agency.monogram}
+                </span>
+                <span className="font-editorial-serif text-base font-semibold tracking-wider text-white uppercase sm:text-lg">
+                  {agency.name}
+                </span>
+              </>
+            )}
           </button>
 
           {/* Desktop Nav (single-line) */}
           <nav
             aria-label="Navegación de la agencia"
-            className="hidden items-center gap-4 lg:flex xl:gap-5"
+            className="hidden items-center gap-3 lg:flex xl:gap-4"
           >
             {navItems.map((item) => (
               <button
@@ -684,14 +803,89 @@ export function AgencyMicrositeView({
                 {item.label}
               </button>
             ))}
+
+            {/* "Más" dropdown grouping Nosotros, Hipoteca, Herencias, Reseñas, Canal de denuncias */}
+            <div ref={moreMenuRef} className="relative">
+              <button
+                type="button"
+                data-testid="microsite-more-toggle"
+                aria-expanded={moreMenuOpen}
+                aria-haspopup="menu"
+                onClick={() => setMoreMenuOpen((v) => !v)}
+                className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-bold tracking-wider uppercase transition-colors hover:text-white"
+                style={{
+                  color:
+                    isMoreActive || moreMenuOpen
+                      ? agency.colors.accent
+                      : 'rgba(255,255,255,0.78)',
+                }}
+              >
+                <span>Más</span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 transition-transform ${
+                    moreMenuOpen ? 'rotate-180' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+              {moreMenuOpen && (
+                <div
+                  role="menu"
+                  data-testid="microsite-more-menu"
+                  className="absolute right-0 top-full z-50 mt-2.5 w-56 overflow-hidden rounded-xl border border-white/15 py-1.5 shadow-2xl"
+                  style={{ backgroundColor: agency.colors.primaryDark }}
+                >
+                  {moreMenuItems.map((item) => (
+                    <button
+                      key={item.label}
+                      type="button"
+                      role="menuitem"
+                      onClick={item.onClick}
+                      className="flex w-full items-center justify-between px-4 py-2 text-left text-xs font-bold tracking-wide transition-colors hover:bg-white/10"
+                      style={{
+                        color: item.active
+                          ? agency.colors.accent
+                          : 'rgba(255,255,255,0.9)',
+                      }}
+                    >
+                      <span>{item.label}</span>
+                      {item.active && (
+                        <span
+                          aria-hidden="true"
+                          className="h-1.5 w-1.5 rounded-full"
+                          style={{ backgroundColor: agency.colors.accent }}
+                        />
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </nav>
 
           {/* Actions */}
           <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
+              data-testid="microsite-tour-trigger"
+              onClick={() => setActiveTour(currentSectionTour)}
+              title={`Ver recorrido de ${currentSectionTour.shortLabel}`}
+              className="hidden h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/25 bg-white/10 px-2.5 text-[11px] font-bold text-white transition-colors hover:bg-white/20 xl:inline-flex"
+            >
+              <Compass className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Recorrido</span>
+            </button>
+            <LanguageSwitcher
+              panelTopPx={
+                hasHostHeader
+                  ? hostHeaderHeight + microHeaderHeight + 6
+                  : microHeaderHeight + 6
+              }
+            />
+            <button
+              type="button"
               onClick={() => navigateTo('valoracion')}
-              className="hidden h-9 items-center whitespace-nowrap rounded-full px-4 text-[11px] font-extrabold tracking-wide uppercase transition-opacity hover:opacity-90 sm:inline-flex"
+              className="hidden h-9 items-center whitespace-nowrap rounded-full px-3.5 text-[11px] font-extrabold tracking-wide uppercase transition-opacity hover:opacity-90 sm:inline-flex"
               style={{
                 backgroundColor: agency.colors.accent,
                 color: agency.colors.accentText,
@@ -730,58 +924,28 @@ export function AgencyMicrositeView({
           </div>
         </div>
 
-        {/* Subtle management/back bar only for navigation context */}
-        <div className="border-t border-white/5 bg-black/35">
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-1.5 text-[11px] text-white/65 sm:px-6">
-            <button
-              type="button"
-              onClick={onBackToRastreaPisos}
-              className="inline-flex items-center gap-1 whitespace-nowrap font-semibold text-white/80 hover:text-white"
-            >
-              <ArrowLeft className="h-3 w-3" aria-hidden="true" />
-              <span>Volver a RastreaPisos</span>
-            </button>
-            <div className="flex items-center gap-3 overflow-x-auto">
+        {/* Management strip ONLY for authorized Inmobiliaria / Admin users (never shown to public visitors) */}
+        {canManageMicrosite && onOpenPanel && (
+          <div className="border-t border-white/10 bg-black/40">
+            <div className="mx-auto flex max-w-7xl items-center justify-end gap-3 px-4 py-1 text-[11px] sm:px-6">
+              <span className="hidden text-white/55 sm:inline">
+                Modo gestión de agencia
+              </span>
               <button
                 type="button"
-                onClick={() => navigateTo('hipoteca')}
-                className="whitespace-nowrap hover:text-white"
-                style={resolvedPage === 'hipoteca' ? { color: agency.colors.accent } : undefined}
+                data-testid="microsite-edit-panel-btn"
+                onClick={onOpenPanel}
+                className="whitespace-nowrap rounded px-2.5 py-0.5 font-bold hover:opacity-90"
+                style={{
+                  backgroundColor: 'rgba(212,173,81,0.2)',
+                  color: agency.colors.accent,
+                }}
               >
-                Calculadora hipoteca
+                Editar microsite
               </button>
-              <button
-                type="button"
-                onClick={() => navigateTo('herencias')}
-                className="whitespace-nowrap hover:text-white"
-                style={resolvedPage === 'herencias' ? { color: agency.colors.accent } : undefined}
-              >
-                Herencias
-              </button>
-              <button
-                type="button"
-                onClick={() => navigateTo('resenas')}
-                className="whitespace-nowrap hover:text-white"
-                style={resolvedPage === 'resenas' ? { color: agency.colors.accent } : undefined}
-              >
-                Reseñas
-              </button>
-              {canManageMicrosite && onOpenPanel && (
-                <button
-                  type="button"
-                  onClick={onOpenPanel}
-                  className="whitespace-nowrap rounded px-2 py-0.5 font-bold hover:opacity-90"
-                  style={{
-                    backgroundColor: 'rgba(212,173,81,0.18)',
-                    color: agency.colors.accent,
-                  }}
-                >
-                  Editar microsite
-                </button>
-              )}
             </div>
           </div>
-        </div>
+        )}
 
         {/* Mobile menu */}
         {mobileMenuOpen && (
@@ -798,6 +962,33 @@ export function AgencyMicrositeView({
                   {item.label}
                 </button>
               ))}
+              <div className="mt-1 border-t border-white/10 pt-2">
+                <p className="px-3 pb-1 text-[10px] font-bold tracking-wider text-white/45 uppercase">
+                  Más
+                </p>
+                {moreMenuItems.map((item) => (
+                  <button
+                    key={item.label}
+                    type="button"
+                    onClick={item.onClick}
+                    className="flex w-full items-center rounded-lg px-3 py-2 text-left text-xs font-bold text-white/80 hover:bg-white/10"
+                    style={item.active ? { color: agency.colors.accent } : undefined}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setActiveTour(currentSectionTour);
+                }}
+                className="mt-2 inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-white/25 bg-white/10 text-xs font-bold text-white"
+              >
+                <Compass className="h-4 w-4" aria-hidden="true" />
+                <span>Ver recorrido · {currentSectionTour.shortLabel}</span>
+              </button>
               <button
                 type="button"
                 onClick={() => navigateTo('valoracion')}
@@ -2101,18 +2292,24 @@ export function AgencyMicrositeView({
         <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <div className="flex items-center gap-2.5">
-              <span
-                className="flex h-9 w-9 items-center justify-center rounded font-editorial-serif text-base font-bold"
-                style={{
-                  backgroundColor: agency.colors.accent,
-                  color: agency.colors.accentText,
-                }}
-              >
-                {agency.monogram}
-              </span>
-              <span className="font-editorial-serif text-lg font-semibold tracking-wider uppercase">
-                {agency.name}
-              </span>
+              {agency.slug.toLowerCase() === 'inversimedia' ? (
+                <InversimediaLogo variant="badge" className="px-2.5 py-1.5" />
+              ) : (
+                <>
+                  <span
+                    className="flex h-9 w-9 items-center justify-center rounded font-editorial-serif text-base font-bold"
+                    style={{
+                      backgroundColor: agency.colors.accent,
+                      color: agency.colors.accentText,
+                    }}
+                  >
+                    {agency.monogram}
+                  </span>
+                  <span className="font-editorial-serif text-lg font-semibold tracking-wider uppercase">
+                    {agency.name}
+                  </span>
+                </>
+              )}
             </div>
             <p className="mt-3 text-xs leading-relaxed text-white/60">
               {agency.tagline}
@@ -2211,112 +2408,44 @@ export function AgencyMicrositeView({
         </div>
       </footer>
 
-      {/* Property detail modal */}
+      {/* Full-page flagship property detail sheet (Idealista / Fotocasa style) */}
       {selectedProperty && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setSelectedProperty(null)}
-        >
-          <div
-            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="relative aspect-[16/9] w-full bg-[#ECEAE3]">
-              <img
-                src={selectedProperty.imageUrl}
-                alt={selectedProperty.title}
-                referrerPolicy="no-referrer"
-                className="h-full w-full object-cover"
-              />
-              <button
-                type="button"
-                onClick={() => setSelectedProperty(null)}
-                aria-label="Cerrar ficha"
-                className="absolute top-3 right-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/65 text-white hover:bg-black/85"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="space-y-4 p-6 sm:p-7">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-[#8A8F99]">
-                  {selectedProperty.operation} · {selectedProperty.propertyType} · Ref.{' '}
-                  {selectedProperty.reference}
-                </span>
-                <span className="font-editorial-serif text-2xl font-bold tabular-nums">
-                  {formatAgencyPrice(selectedProperty.price, selectedProperty.operation)}
-                </span>
-              </div>
-              <h2 className="font-editorial-serif text-2xl font-semibold">
-                {selectedProperty.title}
-              </h2>
-              <p className="flex items-center gap-1.5 text-sm text-[#5F6570]">
-                <MapPin className="h-4 w-4 shrink-0" />
-                {selectedProperty.address}, {selectedProperty.city}
-              </p>
-              <div className="flex flex-wrap gap-4 border-y border-black/10 py-3 text-xs font-semibold text-[#374151] tabular-nums">
-                <span>{selectedProperty.areaSqm} m²</span>
-                <span>{selectedProperty.rooms} habitaciones</span>
-                <span>{selectedProperty.bathrooms} baños</span>
-                <span>{selectedProperty.floor}</span>
-                {selectedProperty.condition && <span>{selectedProperty.condition}</span>}
-                {selectedProperty.energyRating && (
-                  <span>Energía {selectedProperty.energyRating}</span>
-                )}
-              </div>
-              <p className="text-sm leading-relaxed text-[#4B5563]">
-                {selectedProperty.description}
-              </p>
-              {selectedProperty.features.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {selectedProperty.features.map((f) => (
-                    <span
-                      key={f}
-                      className="rounded-lg bg-[#F6F5F1] px-2.5 py-1 text-xs font-medium text-[#374151]"
-                    >
-                      {f}
-                    </span>
-                  ))}
-                </div>
-              )}
-              <div className="flex flex-wrap gap-2.5 pt-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const p = selectedProperty;
-                    setSelectedProperty(null);
-                    openContactWithPrefill(
-                      `Hola, estoy interesado en el inmueble ${p.reference} (${p.title}, ${formatAgencyPrice(p.price, p.operation)}). ¿Podemos concertar una visita?`,
-                      `Información inmueble ${p.reference}`,
-                      p.reference
-                    );
-                  }}
-                  className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg px-4 text-xs font-extrabold uppercase"
-                  style={{
-                    backgroundColor: agency.colors.accent,
-                    color: agency.colors.accentText,
-                  }}
-                >
-                  <Mail className="h-3.5 w-3.5" />
-                  Solicitar visita
-                </button>
-                <a
-                  href={`https://wa.me/${cleanWhatsapp}?text=${encodeURIComponent(
-                    `Hola ${agency.name}, me interesa la referencia ${selectedProperty.reference} (${selectedProperty.title}).`
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-[#25D366] px-4 text-xs font-extrabold text-white"
-                >
-                  <MessageCircle className="h-3.5 w-3.5" />
-                  WhatsApp
-                </a>
-              </div>
-            </div>
-          </div>
-        </div>
+        <AgencyPropertyDetailPage
+          agency={agency}
+          property={selectedProperty}
+          similarProperties={agency.properties.filter((p) => p.id !== selectedProperty.id)}
+          onClose={() => setSelectedProperty(null)}
+          onSelectProperty={(p) => setSelectedProperty(p)}
+          onOpenMortgage={() => {
+            setSelectedProperty(null);
+            navigateTo('hipoteca');
+          }}
+          onOpenLegalPage={() => {
+            setSelectedProperty(null);
+            navigateTo('canal-de-denuncias');
+          }}
+          onInquirySent={(payload) => {
+            const newInquiry: AgencyContactInquiry = {
+              id: `inq-${Date.now().toString(36)}`,
+              agencySlug: agency.slug,
+              targetEmail: payload.targetEmail,
+              name: payload.name,
+              phone: payload.phone,
+              email: payload.email,
+              subject: payload.subject,
+              message: payload.message,
+              source: 'property_detail',
+              propertyRef: payload.propertyRef,
+              createdAt: new Date().toISOString(),
+              read: false,
+              serverDelivered: true,
+            };
+            onUpdateAgency({
+              ...agency,
+              inquiries: [newInquiry, ...agency.inquiries],
+            });
+          }}
+        />
       )}
 
       {/* SCHEDULE-AWARE LIVE CHAT WIDGET */}
@@ -2445,6 +2574,31 @@ export function AgencyMicrositeView({
           )}
         </div>
       )}
+
+      {/* Always-visible section tour pill at bottom-left of every page of the agency microsite */}
+      {!activeTour && (
+        <button
+          type="button"
+          data-testid="microsite-section-tour-btn"
+          onClick={() => setActiveTour(currentSectionTour)}
+          className="fixed bottom-4 left-4 z-30 inline-flex h-10 items-center gap-2 rounded-full border border-white/20 bg-[#111111] px-4 text-xs font-extrabold text-white shadow-xl transition-transform hover:scale-[1.03]"
+        >
+          <Compass className="h-4 w-4 shrink-0" style={{ color: agency.colors.accent }} aria-hidden="true" />
+          <span>Recorrido · {currentSectionTour.shortLabel}</span>
+        </button>
+      )}
+
+      <ExtendedTourModal
+        tour={activeTour}
+        availableTours={micrositePublicTours}
+        onSelectTour={(nextTour) => {
+          setActiveTour(nextTour);
+          if (nextTour.micrositePageSlug) {
+            navigateTo(nextTour.micrositePageSlug);
+          }
+        }}
+        onClose={() => setActiveTour(null)}
+      />
     </div>
   );
 }
